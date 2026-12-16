@@ -1481,5 +1481,75 @@
   initCountdown();
   initLiveData();
 </script>
+
+  <!-- FIREBASE GOOGLE AUTHENTICATION -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+
+  import {
+    getAuth,
+    GoogleAuthProvider,
+    signInWithPopup
+  } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
+  // Paste your complete Firebase config object here.
+  const firebaseConfig = {
+    apiKey: "AIzaSyD_hg5n7_LRf8nHyKICrotzY6P0vfFZ2YA",
+    authDomain: "aetheros-4e7ca.firebaseapp.com",
+    projectId: "aetheros-4e7ca",
+    storageBucket: "aetheros-4e7ca.firebasestorage.app",
+    messagingSenderId: "82568974067",
+    appId: "1:82568974067:web:497724e2a21bb08990f186"
+  };
+
+  const firebaseApp = initializeApp(firebaseConfig);
+  const auth = getAuth(firebaseApp);
+
+  const googleProvider = new GoogleAuthProvider();
+  googleProvider.setCustomParameters({
+    prompt: "select_account"
+  });
+
+  // Google Sign-In
+  window.aetherGoogleSignIn = async function () {
+    try {
+      const credential = await signInWithPopup(auth, googleProvider);
+      const idToken = await credential.user.getIdToken();
+
+      const response = await fetch(
+        "https://spaceaetheros.onrender.com/api/auth/google",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ idToken })
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Authentication failed");
+      }
+
+      sessionStorage.setItem("aether_token", result.data.token);
+      sessionStorage.setItem(
+        "aether_user",
+        JSON.stringify(result.data.user)
+      );
+
+      alert("Welcome to AETHER_OS!");
+
+      if (typeof window.showPage === "function") {
+        window.showPage("dashboard");
+      }
+
+    } catch (error) {
+      console.error("Google Sign-In Error:", error);
+      alert("Google Sign-In failed: " + error.message);
+    }
+  };
+</script>
 </body>
 </html>
