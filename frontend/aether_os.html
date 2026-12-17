@@ -486,7 +486,7 @@
       </div>
       <div style="display:flex;align-items:center;gap:16px;">
         <button onclick="showPage('login')" style="padding:9px 22px;border-radius:8px;" class="btn-outline">Login</button>
-        <button onclick="showPage('login')" style="padding:9px 22px;border-radius:8px;" class="btn-primary">Get Started</button>
+        <button onclick="showPage('login');toggleAuthMode('signup')" style="padding:9px 22px;border-radius:8px;" class="btn-primary">Get Started</button>
       </div>
     </div>
   </nav>
@@ -658,6 +658,13 @@
         <!-- Form -->
         <div style="display:flex;flex-direction:column;gap:20px;">
 
+          <!-- Name: visible only during account registration -->
+          <div class="input-wrapper" id="signup-name-wrap" style="display:none;">
+            <input type="text" class="input-field" placeholder=" " id="signup-name" autocomplete="name" maxlength="50"/>
+            <label class="input-label" for="signup-name">Commander Name</label>
+            <span class="msym input-icon">person</span>
+          </div>
+
           <!-- Email -->
           <div class="input-wrapper">
             <input type="email" class="input-field" placeholder=" " id="login-email"/>
@@ -670,6 +677,13 @@
             <input type="password" class="input-field" placeholder=" " id="login-pw"/>
             <label class="input-label" for="login-pw">Security Passkey</label>
             <span class="msym input-icon">lock</span>
+          </div>
+
+          <!-- Confirm password: visible only during account registration -->
+          <div class="input-wrapper" id="confirm-password-wrap" style="display:none;">
+            <input type="password" class="input-field" placeholder=" " id="login-confirm-pw" autocomplete="new-password"/>
+            <label class="input-label" for="login-confirm-pw">Confirm Security Passkey</label>
+            <span class="msym input-icon">verified_user</span>
           </div>
 
           <!-- Strength indicator -->
@@ -687,10 +701,11 @@
           </div>
 
           <!-- CTA -->
-          <button onclick="showPage('dashboard')" class="btn-primary" style="width:100%;padding:14px;border-radius:10px;font-size:13px;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:4px;">
+          <button id="email-auth-button" onclick="handleEmailAuth()" class="btn-primary" style="width:100%;padding:14px;border-radius:10px;font-size:13px;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:4px;">
             Initialize Connection
             <span class="msym" style="font-size:18px;">arrow_forward</span>
           </button>
+          <p id="auth-message" role="status" aria-live="polite" style="display:none;font-size:12px;line-height:1.5;padding:10px 12px;border-radius:8px;"></p>
 
           <!-- Divider -->
           <div style="display:flex;align-items:center;gap:16px;opacity:0.5;">
@@ -700,7 +715,7 @@
           </div>
 
           <!-- Google -->
-          <button onclick="showPage('dashboard')" class="btn-outline" style="width:100%;padding:13px;border-radius:10px;font-size:13px;display:flex;align-items:center;justify-content:center;gap:12px;">
+          <button id="google-auth-button" onclick="handleGoogleAuth()" class="btn-outline" style="width:100%;padding:13px;border-radius:10px;font-size:13px;display:flex;align-items:center;justify-content:center;gap:12px;">
             <svg width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
               <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
               <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
@@ -710,7 +725,8 @@
             Authenticate with Google
           </button>
 
-          <p style="text-align:center;font-size:14px;color:var(--text-dim);">Already in the mainframe? <a href="#" onclick="showPage('dashboard')" style="color:var(--primary);text-decoration:underline;text-underline-offset:3px;">Initiate Login</a></p>
+          <p id="auth-mode-text" style="text-align:center;font-size:14px;color:var(--text-dim);">New to AETHER_OS? <a href="#" onclick="toggleAuthMode('signup');return false;" style="color:var(--primary);text-decoration:underline;text-underline-offset:3px;">Create account</a></p>
+          <p style="text-align:center;font-size:11px;color:var(--text-dim);">Email accounts are securely managed by the AETHER_OS backend.</p>
         </div>
       </div>
     </div>
@@ -728,11 +744,11 @@
     <div style="padding:0 16px 24px;border-bottom:1px solid rgba(255,255,255,0.06);margin-bottom:16px;">
       <div style="display:flex;align-items:center;gap:14px;">
         <div style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,rgba(0,245,255,0.2),rgba(167,139,250,0.2));border:1px solid rgba(0,245,255,0.3);display:flex;align-items:center;justify-content:center;">
-          <span style="font-family:'Sora',sans-serif;font-size:16px;font-weight:700;color:var(--primary);">A1</span>
+          <span id="topbar-user-initials" style="font-family:'Sora',sans-serif;font-size:16px;font-weight:700;color:var(--primary);">U</span>
         </div>
         <div>
-          <div style="font-family:'Sora',sans-serif;font-size:15px;font-weight:600;color:var(--primary);">Astra-1</div>
-          <div style="font-family:'Geist Mono',monospace;font-size:11px;color:var(--text-dim);">Sector 7G</div>
+          <div id="sidebar-user-name" style="font-family:'Sora',sans-serif;font-size:15px;font-weight:600;color:var(--primary);">Commander</div>
+          <div id="sidebar-user-email" style="font-family:'Geist Mono',monospace;font-size:11px;color:var(--text-dim);">Authenticated user</div>
         </div>
       </div>
     </div>
@@ -765,7 +781,7 @@
     </nav>
 
     <div style="padding:16px;border-top:1px solid rgba(255,255,255,0.06);">
-      <button onclick="showPage('landing')" style="width:100%;padding:10px;border-radius:8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);color:var(--text-dim);font-size:13px;cursor:pointer;display:flex;align-items:center;gap:8px;justify-content:center;transition:all 0.2s;" onmouseover="this.style.borderColor='rgba(0,245,255,0.3)';this.style.color='var(--primary)'" onmouseout="this.style.borderColor='rgba(255,255,255,0.08)';this.style.color='var(--text-dim)'">
+      <button onclick="handleSignOut()" style="width:100%;padding:10px;border-radius:8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);color:var(--text-dim);font-size:13px;cursor:pointer;display:flex;align-items:center;gap:8px;justify-content:center;transition:all 0.2s;" onmouseover="this.style.borderColor='rgba(0,245,255,0.3)';this.style.color='var(--primary)'" onmouseout="this.style.borderColor='rgba(255,255,255,0.08)';this.style.color='var(--text-dim)'">
         <span class="msym" style="font-size:18px;">logout</span> Disconnect
       </button>
     </div>
@@ -792,7 +808,7 @@
         <span style="position:absolute;top:0;right:0;width:8px;height:8px;border-radius:50%;background:var(--primary);box-shadow:0 0 8px rgba(0,245,255,1);"></span>
       </button>
       <div style="width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,rgba(0,245,255,0.25),rgba(167,139,250,0.25));border:1px solid rgba(0,245,255,0.4);display:flex;align-items:center;justify-content:center;">
-        <span style="font-family:'Sora',sans-serif;font-size:13px;font-weight:700;color:var(--primary);">A1</span>
+        <span id="topbar-user-initials-small" style="font-family:'Sora',sans-serif;font-size:13px;font-weight:700;color:var(--primary);">U</span>
       </div>
     </div>
   </header>
@@ -1131,15 +1147,19 @@
 <!-- ═══════════════════════ SCRIPTS ═══════════════════════ -->
 <script>
   // ── Page routing ──
+  // Backend-authenticated user profile is set by the auth module below.
+  window.aetherCurrentUser = window.aetherCurrentUser || null;
+
   function showPage(name) {
-    document.querySelectorAll('.page').forEach(p => {
-      p.classList.remove('active');
-    });
-    document.getElementById('page-' + name).classList.add('active');
-    window.scrollTo(0,0);
-    if (name === 'dashboard') {
-      initDashboard();
+    if (name === 'dashboard' && !window.aetherCurrentUser) {
+      name = 'login';
     }
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    const page = document.getElementById('page-' + name);
+    if (!page) return;
+    page.classList.add('active');
+    window.scrollTo(0, 0);
+    if (name === 'dashboard') initDashboard();
   }
 
   // ── Sidebar ──
@@ -1274,13 +1294,14 @@
 
   // ── Countdown timer ──
   let targetDate;
+  let countdownInterval = null;
   function initCountdown() {
     targetDate = new Date();
     targetDate.setDate(targetDate.getDate() + 4);
     targetDate.setHours(targetDate.getHours() + 12);
     targetDate.setMinutes(targetDate.getMinutes() + 45);
     updateCountdown();
-    setInterval(updateCountdown, 1000);
+    if (!countdownInterval) countdownInterval = setInterval(updateCountdown, 1000);
   }
   function updateCountdown() {
     if (!targetDate) return;
@@ -1481,75 +1502,241 @@
   initCountdown();
   initLiveData();
 </script>
-
-  <!-- FIREBASE GOOGLE AUTHENTICATION -->
+\n\n<!-- AETHER_OS AUTHENTICATION: MongoDB email auth + Firebase Google sign-in -->
 <script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-
+  import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
   import {
     getAuth,
     GoogleAuthProvider,
-    signInWithPopup
+    signInWithPopup,
+    signOut as firebaseSignOut
   } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
-  // Paste your complete Firebase config object here.
+  const AUTH_API_BASE = "https://spaceaetheros.onrender.com";
+  const TOKEN_KEY = "aether_token";
+  const USER_KEY = "aether_user";
+
+  // Public Firebase Web App configuration. Never put the Firebase Admin private key here.
   const firebaseConfig = {
-    apiKey: "AIzaSyD_hg5n7_LRf8nHyKICrotzY6P0vfFZ2YA",
+    apiKey: "AIzaSyD_hg5n7_LRf8nHyKICrotzY6P0vFFZ2YA",
     authDomain: "aetheros-4e7ca.firebaseapp.com",
     projectId: "aetheros-4e7ca",
     storageBucket: "aetheros-4e7ca.firebasestorage.app",
     messagingSenderId: "82568974067",
-    appId: "1:82568974067:web:497724e2a21bb08990f186"
+    appId: "1:82568974067:web:497724e2a21bb08990f186",
+    measurementId: "G-70GZ1GJ5GY"
   };
 
-  const firebaseApp = initializeApp(firebaseConfig);
-  const auth = getAuth(firebaseApp);
-
+  const firebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
+  const firebaseAuth = getAuth(firebaseApp);
   const googleProvider = new GoogleAuthProvider();
-  googleProvider.setCustomParameters({
-    prompt: "select_account"
-  });
+  googleProvider.setCustomParameters({ prompt: "select_account" });
 
-  // Google Sign-In
-  window.aetherGoogleSignIn = async function () {
+  let authMode = "signin";
+  let authBusy = false;
+  window.aetherCurrentUser = null;
+
+  function setAuthMessage(message, kind = "error") {
+    const node = document.getElementById("auth-message");
+    if (!node) return;
+    node.textContent = message;
+    node.style.display = "block";
+    node.style.color = kind === "success" ? "#67e8a5" : "#ff8b8b";
+    node.style.background = kind === "success" ? "rgba(16,185,129,.10)" : "rgba(239,68,68,.10)";
+    node.style.border = kind === "success" ? "1px solid rgba(16,185,129,.25)" : "1px solid rgba(239,68,68,.25)";
+  }
+
+  function clearAuthMessage() {
+    const node = document.getElementById("auth-message");
+    if (node) {
+      node.textContent = "";
+      node.style.display = "none";
+    }
+  }
+
+  function setBusy(isBusy, label = "") {
+    authBusy = isBusy;
+    const emailButton = document.getElementById("email-auth-button");
+    const googleButton = document.getElementById("google-auth-button");
+    if (emailButton) {
+      emailButton.disabled = isBusy;
+      emailButton.style.opacity = isBusy ? "0.65" : "1";
+      emailButton.style.cursor = isBusy ? "wait" : "pointer";
+      if (isBusy) emailButton.textContent = label;
+      else renderAuthMode();
+    }
+    if (googleButton) {
+      googleButton.disabled = isBusy;
+      googleButton.style.opacity = isBusy ? "0.65" : "1";
+      googleButton.style.cursor = isBusy ? "wait" : "pointer";
+    }
+  }
+
+  function renderAuthMode() {
+    const signup = authMode === "signup";
+    const nameWrap = document.getElementById("signup-name-wrap");
+    const confirmWrap = document.getElementById("confirm-password-wrap");
+    const button = document.getElementById("email-auth-button");
+    const modeText = document.getElementById("auth-mode-text");
+    const password = document.getElementById("login-pw");
+    const confirm = document.getElementById("login-confirm-pw");
+    if (nameWrap) nameWrap.style.display = signup ? "block" : "none";
+    if (confirmWrap) confirmWrap.style.display = signup ? "block" : "none";
+    if (button && !authBusy) {
+      button.innerHTML = signup
+        ? 'Create Secure Account <span class="msym" style="font-size:18px;">person_add</span>'
+        : 'Initialize Connection <span class="msym" style="font-size:18px;">arrow_forward</span>';
+    }
+    if (modeText) {
+      modeText.innerHTML = signup
+        ? 'Already registered? <a href="#" onclick="toggleAuthMode(\'signin\');return false;" style="color:var(--primary);text-decoration:underline;text-underline-offset:3px;">Sign in</a>'
+        : 'New to AETHER_OS? <a href="#" onclick="toggleAuthMode(\'signup\');return false;" style="color:var(--primary);text-decoration:underline;text-underline-offset:3px;">Create account</a>';
+    }
+    if (password) password.autocomplete = signup ? "new-password" : "current-password";
+    if (confirm) confirm.value = "";
+  }
+
+  function saveBackendSession(data) {
+    if (!data?.token || !data?.user) throw new Error("The server did not return a valid login session.");
+    sessionStorage.setItem(TOKEN_KEY, data.token);
+    sessionStorage.setItem(USER_KEY, JSON.stringify(data.user));
+    window.aetherCurrentUser = data.user;
+    updateUserInterface(data.user);
+    window.showPage("dashboard");
+  }
+
+  async function authApi(path, body, token = "") {
+    const headers = { "Content-Type": "application/json" };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const response = await fetch(`${AUTH_API_BASE}${path}`, {
+      method: body ? "POST" : "GET",
+      headers,
+      body: body ? JSON.stringify(body) : undefined
+    });
+    let result;
+    try { result = await response.json(); }
+    catch { throw new Error(`Server returned an unreadable response (HTTP ${response.status}).`); }
+    if (!response.ok || result.success !== true) {
+      throw new Error(result.message || `Authentication failed (HTTP ${response.status}).`);
+    }
+    return result.data;
+  }
+
+  function updateUserInterface(user) {
+    const displayName = user?.name || user?.displayName || user?.email?.split("@")[0] || "Commander";
+    const initials = displayName.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "U";
+    const nameNode = document.getElementById("sidebar-user-name");
+    const emailNode = document.getElementById("sidebar-user-email");
+    const initialsNode = document.getElementById("topbar-user-initials");
+    const smallInitialsNode = document.getElementById("topbar-user-initials-small");
+    if (nameNode) nameNode.textContent = displayName;
+    if (emailNode) emailNode.textContent = user?.email || "Authenticated user";
+    if (initialsNode) initialsNode.textContent = initials;
+    if (smallInitialsNode) smallInitialsNode.textContent = initials;
+  }
+
+  window.toggleAuthMode = function(mode) {
+    authMode = mode === "signup" ? "signup" : "signin";
+    clearAuthMessage();
+    renderAuthMode();
+  };
+
+  window.handleEmailAuth = async function() {
+    if (authBusy) return;
+    clearAuthMessage();
+    const name = document.getElementById("signup-name")?.value.trim() || "";
+    const email = document.getElementById("login-email")?.value.trim().toLowerCase() || "";
+    const password = document.getElementById("login-pw")?.value || "";
+    const confirmation = document.getElementById("login-confirm-pw")?.value || "";
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setAuthMessage("Enter a valid email address.");
+      return;
+    }
+    if (password.length < (authMode === "signup" ? 6 : 1)) {
+      setAuthMessage(authMode === "signup" ? "Your password must contain at least 6 characters." : "Enter your password.");
+      return;
+    }
+    if (authMode === "signup" && name.length < 2) {
+      setAuthMessage("Enter your name (at least 2 characters).");
+      return;
+    }
+    if (authMode === "signup" && password !== confirmation) {
+      setAuthMessage("The passwords do not match.");
+      return;
+    }
+
+    setBusy(true, authMode === "signup" ? "Creating account..." : "Authenticating...");
     try {
-      const credential = await signInWithPopup(auth, googleProvider);
-      const idToken = await credential.user.getIdToken();
-
-      const response = await fetch(
-        "https://spaceaetheros.onrender.com/api/auth/google",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({ idToken })
-        }
-      );
-
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || "Authentication failed");
-      }
-
-      sessionStorage.setItem("aether_token", result.data.token);
-      sessionStorage.setItem(
-        "aether_user",
-        JSON.stringify(result.data.user)
-      );
-
-      alert("Welcome to AETHER_OS!");
-
-      if (typeof window.showPage === "function") {
-        window.showPage("dashboard");
-      }
-
+      const endpoint = authMode === "signup" ? "/api/auth/register" : "/api/auth/login";
+      const payload = authMode === "signup" ? { name, email, password } : { email, password };
+      const data = await authApi(endpoint, payload);
+      saveBackendSession(data);
     } catch (error) {
-      console.error("Google Sign-In Error:", error);
-      alert("Google Sign-In failed: " + error.message);
+      setAuthMessage(error.message || "Could not authenticate. Please try again.");
+    } finally {
+      setBusy(false);
     }
   };
+
+  window.handleGoogleAuth = async function() {
+    if (authBusy) return;
+    clearAuthMessage();
+    setBusy(true, "Connecting Google account...");
+    try {
+      const credential = await signInWithPopup(firebaseAuth, googleProvider);
+      const idToken = await credential.user.getIdToken(true);
+      const data = await authApi("/api/auth/google", { idToken });
+      saveBackendSession(data);
+    } catch (error) {
+      try { await firebaseSignOut(firebaseAuth); } catch (_) {}
+      setAuthMessage(error.message || "Google sign-in failed. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  window.handleSignOut = async function() {
+    const token = sessionStorage.getItem(TOKEN_KEY);
+    try {
+      if (token) {
+        const response = await fetch(`${AUTH_API_BASE}/api/auth/logout`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        // Logout is client-side token removal; backend endpoint is informational.
+        if (!response.ok) console.warn("Backend logout endpoint returned", response.status);
+      }
+    } catch (error) {
+      console.warn("Backend logout request failed:", error);
+    }
+    try { await firebaseSignOut(firebaseAuth); } catch (_) {}
+    sessionStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(USER_KEY);
+    window.aetherCurrentUser = null;
+    window.showPage("landing");
+  };
+
+  async function restoreSession() {
+    const token = sessionStorage.getItem(TOKEN_KEY);
+    if (!token) return;
+    try {
+      const user = await authApi("/api/auth/me", null, token);
+      window.aetherCurrentUser = user;
+      sessionStorage.setItem(USER_KEY, JSON.stringify(user));
+      updateUserInterface(user);
+      window.showPage("dashboard");
+    } catch (error) {
+      console.warn("Saved AETHER_OS session is no longer valid:", error.message);
+      sessionStorage.removeItem(TOKEN_KEY);
+      sessionStorage.removeItem(USER_KEY);
+      window.aetherCurrentUser = null;
+    }
+  }
+
+  renderAuthMode();
+  restoreSession();
 </script>
+
 </body>
 </html>
