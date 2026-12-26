@@ -489,8 +489,8 @@
         <a href="#" style="color:var(--text-dim);font-size:13px;font-weight:500;letter-spacing:0.05em;text-decoration:none;text-transform:uppercase;transition:color 0.2s;" onmouseover="this.style.color='var(--primary)'" onmouseout="this.style.color='var(--text-dim)'">Launch Log</a>
       </div>
       <div style="display:flex;align-items:center;gap:16px;">
-        <button onclick="showPage('login')" style="padding:9px 22px;border-radius:8px;" class="btn-outline">Login</button>
-        <button onclick="showPage('login');toggleAuthMode('signup')" style="padding:9px 22px;border-radius:8px;" class="btn-primary">Get Started</button>
+        <button onclick="showPage('dashboard')" style="padding:9px 22px;border-radius:8px;" class="btn-primary">Dashboard</button>
+        <button onclick="handleSignOut()" style="padding:9px 22px;border-radius:8px;" class="btn-outline">Sign Out</button>
       </div>
     </div>
   </nav>
@@ -520,7 +520,7 @@
       </p>
 
       <div style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap;" class="animate-fade-in stagger-3">
-        <button onclick="showPage('login')" class="btn-primary" style="padding:14px 36px;border-radius:10px;display:flex;align-items:center;gap:8px;font-size:14px;">
+        <button onclick="showPage('dashboard')" class="btn-primary" style="padding:14px 36px;border-radius:10px;display:flex;align-items:center;gap:8px;font-size:14px;">
           <span class="msym" style="font-size:18px;">flight_takeoff</span>
           Engage Thrusters
         </button>
@@ -1159,8 +1159,9 @@
   window.aetherCurrentUser = window.aetherCurrentUser || null;
 
   function showPage(name) {
-    // Signed-out visitors see the login page; signed-in users see the dashboard
-    name = window.aetherCurrentUser ? 'dashboard' : 'login';
+    // Signed-out visitors only see the login page
+    if (!window.aetherCurrentUser) name = 'login';
+    else if (name === 'login') name = 'landing';
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
     const page = document.getElementById('page-' + name);
     if (!page) return;
@@ -1609,7 +1610,7 @@
     sessionStorage.setItem(USER_KEY, JSON.stringify(data.user));
     window.aetherCurrentUser = data.user;
     updateUserInterface(data.user);
-    window.showPage("dashboard");
+    window.showPage("landing");
   }
 
   async function authApi(path, body, token = "") {
@@ -1733,7 +1734,7 @@
       window.aetherCurrentUser = user;
       sessionStorage.setItem(USER_KEY, JSON.stringify(user));
       updateUserInterface(user);
-      window.showPage("dashboard");
+      window.showPage("landing");
     } catch (error) {
       console.warn("Saved AETHER_OS session is no longer valid:", error.message);
       sessionStorage.removeItem(TOKEN_KEY);
