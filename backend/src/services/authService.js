@@ -45,6 +45,11 @@ class AuthService {
     const firebaseUser = await verifyFirebaseToken(idToken);
     if (!firebaseUser) throw Object.assign(new Error('Firebase auth not configured.'), { statusCode: 503 });
 
+    // Never link or create an account from an unverified email
+    if (!firebaseUser.email || !firebaseUser.email_verified) {
+      throw Object.assign(new Error('A verified email is required.'), { statusCode: 401 });
+    }
+
     let user = await User.findOne({
       $or: [{ firebaseUid: firebaseUser.uid }, { email: firebaseUser.email?.toLowerCase() }],
     });

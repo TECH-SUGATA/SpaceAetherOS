@@ -20,18 +20,11 @@ app.use(helmet({
 }));
 
 // ── CORS ──
-const allowedOrigins = [
-  process.env.FRONTEND_URL || 'http://localhost:3000',
-  'http://localhost:5500',
-  'http://127.0.0.1:5500',
-  'http://localhost:5173',
-  'https://aetheros.vercel.app',
-  'https://space-aether-os.vercel.app',
-];
+const allowedOrigins = require('./config/origins');
 
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.some((o) => origin.startsWith(o))) {
+    if (!origin || allowedOrigins.includes(origin)) {
       callback(null, true);
     } else {
       callback(new Error(`CORS blocked: ${origin}`));

@@ -8,6 +8,13 @@ const SavedMission = require('../models/SavedMission');
 const Notification = require('../models/Notification');
 const { successResponse } = require('../utils/apiResponse');
 
+// Copy only the fields a client is allowed to set
+const pick = (body, keys) =>
+  Object.fromEntries(keys.filter((k) => body?.[k] !== undefined).map((k) => [k, body[k]]));
+
+const FAVORITE_FIELDS = ['launchId', 'name', 'details', 'dateUtc', 'rocketName', 'success', 'upcoming', 'patchImage', 'webcastUrl', 'notes'];
+const MISSION_FIELDS = ['missionId', 'title', 'agency', 'description', 'launchDate', 'status', 'type', 'imageUrl', 'notes'];
+
 // Full dashboard summary in one request
 exports.getSummary = async (req, res, next) => {
   try {
@@ -58,7 +65,7 @@ exports.getUserDashboard = async (req, res, next) => {
 // Favorites
 exports.addFavorite = async (req, res, next) => {
   try {
-    const fav = await FavoriteLaunch.create({ user: req.user._id, ...req.body });
+    const fav = await FavoriteLaunch.create({ ...pick(req.body, FAVORITE_FIELDS), user: req.user._id });
     return successResponse(res, fav, 'Launch bookmarked.', 201);
   } catch (err) { next(err); }
 };
@@ -80,7 +87,7 @@ exports.getFavorites = async (req, res, next) => {
 // Saved Missions
 exports.saveMission = async (req, res, next) => {
   try {
-    const mission = await SavedMission.create({ user: req.user._id, ...req.body });
+    const mission = await SavedMission.create({ ...pick(req.body, MISSION_FIELDS), user: req.user._id });
     return successResponse(res, mission, 'Mission saved.', 201);
   } catch (err) { next(err); }
 };

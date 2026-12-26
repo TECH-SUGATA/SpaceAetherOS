@@ -346,7 +346,7 @@ socket.on('launch:update', (launchData) => {
 });
 
 // User Notifications (requires auth)
-socket.emit('subscribe:notifications', { userId: 'USER_ID' });
+socket.emit('subscribe:notifications', { token: 'YOUR_JWT' });
 socket.on('notification:new', (notification) => {
   console.log(notification.message);
 });

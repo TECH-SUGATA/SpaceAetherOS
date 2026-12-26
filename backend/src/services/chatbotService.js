@@ -3,7 +3,8 @@ const axios = require('../utils/httpClient');
 const ChatHistory = require('../models/ChatHistory');
 const { v4: uuidv4 } = require('crypto');
 
-const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent';
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.6-flash';
+const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
 const SPACE_SYSTEM_PROMPT = `You are ORACLE, the AI assistant for AetherOS — a real-time global space command dashboard. 
 You are an expert in:
@@ -66,7 +67,7 @@ class ChatbotService {
         contents: [
           { role: 'user', parts: [{ text: `${SPACE_SYSTEM_PROMPT}\n\nUser: ${message}` }] },
         ],
-        generationConfig: { temperature: 0.7, maxOutputTokens: 500 },
+        generationConfig: { maxOutputTokens: 2048 },
       },
       { timeout: 15000 }
     );

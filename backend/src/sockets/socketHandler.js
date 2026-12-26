@@ -1,6 +1,8 @@
 // src/sockets/socketHandler.js
 const issService = require('../services/issService');
 const metrics = require('../utils/metrics');
+const { verifyToken } = require('../utils/jwt');
+const User = require('../models/User');
 const passPredictorService = require('../services/passPredictorService');
 
 let issInterval = null;
@@ -33,10 +35,16 @@ const initSockets = (io) => {
     });
 
     // ── NOTIFICATIONS ──
-    socket.on('subscribe:notifications', ({ userId }) => {
-      if (userId) {
-        socket.join(`user-${userId}`);
-        console.log(`🔔 User ${userId} subscribed to notifications`);
+    // The user ID comes from the verified JWT, never from the client
+    socket.on('subscribe:notifications', async (payload) => {
+      try {
+        const { id } = verifyToken(payload?.token);
+        const user = await User.findById(id).select('isActive');
+        if (!user || !user.isActive) throw new Error('Inactive user');
+        socket.join(`user-${id}`);
+        console.log(`🔔 User ${id} subscribed to notifications`);
+      } catch (_) {
+        socket.emit('notifications:error', { message: 'Authentication required' });
       }
     });
 

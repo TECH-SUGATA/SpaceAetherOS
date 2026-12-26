@@ -14,6 +14,9 @@ exports.getAPOD = async (req, res, next) => {
 exports.getMarsPhotos = async (req, res, next) => {
   try {
     const { rover = 'curiosity', sol = 1000, camera, page = 1 } = req.query;
+    if (!['curiosity', 'opportunity', 'spirit', 'perseverance'].includes(rover)) {
+      return errorResponse(res, 'Unknown rover.', 400);
+    }
     const data = await nasaService.getMarsRoverPhotos({ rover, sol, camera, page });
     return successResponse(res, data, 'Mars rover photos retrieved.');
   } catch (err) { next(err); }
