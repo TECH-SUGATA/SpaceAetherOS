@@ -3,7 +3,7 @@ const axios = require('../utils/httpClient');
 const ChatHistory = require('../models/ChatHistory');
 const { v4: uuidv4 } = require('crypto');
 
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.6-flash';
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
 const SPACE_SYSTEM_PROMPT = `You are ORACLE, the AI assistant for AetherOS — a real-time global space command dashboard. 
@@ -18,7 +18,7 @@ You are an expert in:
 - Space history and future missions
 
 Always respond in a professional yet engaging tone befitting a space command interface.
-Keep responses concise but informative. Use technical terminology appropriately.
+Answer in under 80 words unless the user asks for more detail. Use technical terminology appropriately.
 Prefix your identity as "ORACLE" when introducing yourself.`;
 
 const MOCK_RESPONSES = [

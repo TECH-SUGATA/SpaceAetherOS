@@ -572,7 +572,7 @@
         const began = Date.now();
         const timer = setInterval(() => {
           const s = Math.round((Date.now() - began) / 1000);
-          reply.textContent = s < 6 ? `Thinking… ${s}s` : `Waking up the server… ${s}s`;
+          reply.textContent = s < 20 ? `Thinking… ${s}s` : `Still working… ${s}s`;
         }, 1000);
         try {
           const d = await api('/api/chatbot', { message: text, sessionId: session });
