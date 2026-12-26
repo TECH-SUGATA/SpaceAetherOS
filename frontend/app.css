@@ -55,9 +55,21 @@ input:focus { border-color:var(--teal) !important; box-shadow:0 0 0 3px rgba(20,
 .row:first-child { border-top:0; } .row > div { flex:1; min-width:0; }
 .row b { display:block; } .row small { color:var(--muted); }
 .star { color:var(--muted); display:grid; padding:8px; } .star.on { color:#f59e0b; } .star.on svg { fill:currentColor; }
-#map { height:320px; border-radius:20px; border:1px solid var(--line); background:#0b1a22; z-index:1; }
-#map .leaflet-tile { filter:invert(1) hue-rotate(180deg) brightness(.85) saturate(.6); }
-.iss-dot { width:18px; height:18px; border-radius:50%; background:var(--teal); border:3px solid #fff; box-shadow:0 0 0 8px rgba(20,184,166,.3); }
+#map { height:min(62dvh,560px); border-radius:20px; border:1px solid var(--line); background:#0b1a22; z-index:1; }
+#map .dark-tiles { filter:invert(1) hue-rotate(180deg) brightness(.85) saturate(.6); }
+
+.iss-pin { display:grid; place-items:center; font-size:26px; border-radius:50%; background:rgba(8,17,22,.75); border:2px solid #2dd4bf; box-shadow:0 0 0 8px rgba(45,212,191,.25); }
+.map-wrap { position:relative; }
+.map-tools { position:absolute; left:10px; top:10px; z-index:450; display:flex; flex-direction:column; gap:8px; }
+.map-tools button { width:40px; height:40px; border-radius:12px; background:var(--bar); border:1px solid var(--line); font-size:18px; }
+.map-tools button.on { background:var(--grad); }
+.map-wrap.full { position:fixed; inset:0; z-index:650; background:var(--bg); } .map-wrap.full #map { height:100dvh; border-radius:0; border:0; }
+.chips { display:flex; flex-wrap:wrap; gap:8px; }
+.chips button, .speak { padding:8px 12px; border:1px solid var(--line); border-radius:99px; background:var(--card); font-size:13px; }
+.speak { margin-top:8px; }
+.option { display:block; width:100%; text-align:left; margin-top:10px; padding:14px; border:1px solid var(--line); border-radius:14px; }
+.option.right { background:rgba(16,185,129,.2); border-color:var(--up); } .option.wrong { background:rgba(244,63,94,.2); border-color:var(--down); }
+input[type=number] { width:100%; padding:14px 16px; background:#0f1a2b; border:1px solid var(--line); border-radius:14px; }
 img.wide { width:100%; max-height:320px; object-fit:cover; border-radius:14px; margin-bottom:12px; }
 .thumb { width:72px; height:72px; object-fit:cover; border-radius:12px; }
 .chat { display:flex; flex-direction:column; gap:10px; min-height:220px; }

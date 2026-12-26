@@ -167,10 +167,15 @@
 
   // ── Live ISS and ticker ──
   let iss = null;
-  let trail = [];
   let map = null;
   let marker = null;
-  let line = null;
+  let footprint = null;
+  let orbit = null;
+  let night = null;
+  let follow = true;
+  let home = null;
+  let homeLine = null;
+  let lastDraw = 0;
   const facts = {};
 
   function moon() {
@@ -200,7 +205,6 @@
     if (!user || document.hidden) return;
     try {
       iss = await getJson(ISS);
-      trail = [...trail.slice(-120), [iss.latitude, iss.longitude]];
     } catch { iss = null; }
     $('live').textContent = iss ? 'Live' : 'Offline';
     $('live').classList.toggle('off', !iss);
@@ -211,16 +215,165 @@
   function paintIss() {
     document.querySelectorAll('[data-iss]').forEach((n) => {
       const k = n.dataset.iss;
-      n.textContent = !iss ? '—' : k === 'velocity' ? `${num(iss.velocity)} km/h` : k === 'altitude' ? `${num(iss.altitude, 1)} km` : `${num(iss[k], 2)}°`;
+      n.textContent = !iss ? '—' : k === 'velocity' ? `${num(iss.velocity)} km/h` : k === 'altitude' ? `${num(iss.altitude, 1)} km`
+        : k === 'visibility' ? (iss.visibility === 'eclipsed' ? "In Earth's shadow" : 'In sunlight')
+        : k === 'distance' ? (home ? `${num(distanceKm(home, [iss.latitude, iss.longitude]))} km` : 'Tap ◎')
+        : `${num(iss[k], 2)}°`;
     });
-    if (map && iss) {
-      marker.setLatLng([iss.latitude, iss.longitude]);
-      // Break the path at the date line so it does not streak across the map
-      const parts = [[]];
-      trail.forEach((pt, i) => { if (i && Math.abs(pt[1] - trail[i - 1][1]) > 180) parts.push([]); parts.at(-1).push(pt); });
-      line.setLatLngs(parts);
-      map.panTo([iss.latitude, iss.longitude]);
+    if (!map || !iss) return;
+    const here = [iss.latitude, iss.longitude];
+    marker.setLatLng(here);
+    footprint.setLatLng(here).setRadius(((iss.footprint || 4500) / 2) * 1000);
+    if (home) homeLine.setLatLngs([home, here]);
+    if (follow) map.panTo(here, { animate: true });
+    if (Date.now() - lastDraw > 60000) { lastDraw = Date.now(); drawOrbit(); drawNight(); }
+  }
+
+  // ── Orbit maths (runs on the phone, so it needs no server) ──
+  const tle = () => once('tle', () => getJson(`${ISS}/tles`).then((t) => {
+    if (!window.satellite) throw new Error('The orbit library did not load.');
+    return satellite.twoline2satrec(t.line1, t.line2);
+  }));
+  const rad = (d) => (d * Math.PI) / 180;
+  const deg = (r) => (r * 180) / Math.PI;
+  function distanceKm([a, b], [c, d]) {
+    const h = Math.sin(rad(c - a) / 2) ** 2 + Math.cos(rad(a)) * Math.cos(rad(c)) * Math.sin(rad(d - b) / 2) ** 2;
+    return 12742 * Math.asin(Math.sqrt(h));
+  }
+
+  // Sub-solar point, good to about a degree: enough for a night shadow and twilight
+  function sunAt(date) {
+    const days = date.getTime() / 86400000 - 10957.5;
+    const g = rad(357.529 + 0.98560028 * days);
+    const L = rad(280.459 + 0.98564736 * days + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g));
+    const e = rad(23.439);
+    const dec = Math.asin(Math.sin(e) * Math.sin(L));
+    const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L));
+    const gmst = (18.697374558 + 24.06570982441908 * days) % 24;
+    const lon = ((deg(ra) - gmst * 15 + 540) % 360) - 180;
+    return { lat: deg(dec), lon };
+  }
+  function sunElevation(date, lat, lon) {
+    const s = sunAt(date);
+    return deg(Math.asin(Math.sin(rad(lat)) * Math.sin(rad(s.lat)) + Math.cos(rad(lat)) * Math.cos(rad(s.lat)) * Math.cos(rad(lon - s.lon))));
+  }
+  function drawNight() {
+    if (!map) return;
+    const sun = sunAt(new Date());
+    const dec = rad(Math.abs(sun.lat) < 0.1 ? 0.1 : sun.lat);
+    const edge = [];
+    for (let x = -180; x <= 180; x += 3) edge.push([deg(Math.atan(-Math.cos(rad(x - sun.lon)) / Math.tan(dec))), x]);
+    const pole = sun.lat > 0 ? -90 : 90;
+    night.setLatLngs([...edge, [pole, 180], [pole, -180]]);
+  }
+  async function drawOrbit() {
+    try {
+      const satrec = await tle();
+      if (!map) return;
+      const track = (from, to) => {
+        const parts = [[]];
+        let last = null;
+        for (let m = from; m <= to; m += 1) {
+          const t = new Date(Date.now() + m * 60000);
+          const { position } = satellite.propagate(satrec, t);
+          if (!position) continue;
+          const g = satellite.eciToGeodetic(position, satellite.gstime(t));
+          const pt = [deg(g.latitude), deg(g.longitude)];
+          if (last !== null && Math.abs(pt[1] - last) > 180) parts.push([]);
+          last = pt[1];
+          parts.at(-1).push(pt);
+        }
+        return parts;
+      };
+      orbit.past.setLatLngs(track(-45, 0));
+      orbit.next.setLatLngs(track(0, 93));
+    } catch { /* the live marker still works without the orbit line */ }
+  }
+
+  async function predictPasses(lat, lon) {
+    const satrec = await tle();
+    const observer = { latitude: rad(lat), longitude: rad(lon), height: 0 };
+    const passes = [];
+    let p = null;
+    for (let s = 0; s <= 5 * 86400 && passes.length < 6; s += 20) {
+      const t = new Date(Date.now() + s * 1000);
+      const { position } = satellite.propagate(satrec, t);
+      if (!position) continue;
+      const look = satellite.ecfToLookAngles(observer, satellite.eciToEcf(position, satellite.gstime(t)));
+      const up = deg(look.elevation);
+      if (up >= 10) {
+        p ??= { rise: t, max: 0, visible: false, dir: 0 };
+        p.set = t;
+        if (up > p.max) { p.max = up; p.dir = deg(look.azimuth); }
+        // Visible when your sky is dark while the station is still in sunlight
+        const sun = sunAt(t);
+        const gmst = satellite.gstime(t);
+        const sub = satellite.eciToGeodetic(position, gmst);
+        const r = Math.hypot(position.x, position.y, position.z);
+        const angle = Math.acos(Math.sin(sub.latitude) * Math.sin(rad(sun.lat)) + Math.cos(sub.latitude) * Math.cos(rad(sun.lat)) * Math.cos(sub.longitude - rad(sun.lon)));
+        const sunlit = angle < Math.PI / 2 || r * Math.sin(angle) > 6371;
+        if (sunlit && sunElevation(t, lat, lon) < -6) p.visible = true;
+      } else if (p) { passes.push(p); p = null; }
     }
+    return passes;
+  }
+
+  function locate() {
+    return new Promise((resolve, reject) => {
+      const fail = () => reject(new Error('Location is blocked. Allow it in your browser and try again.'));
+      if (!navigator.geolocation) return fail();
+      navigator.geolocation.getCurrentPosition(({ coords }) => resolve([coords.latitude, coords.longitude]), fail, { timeout: 15000 });
+    });
+  }
+
+  function buildMap(box) {
+    if (!window.L) return box.replaceChildren(note('The map could not load. Live position is shown below.'));
+    const start = iss ? [iss.latitude, iss.longitude] : [20, 0];
+    map = L.map(box, { zoomControl: false, worldCopyJump: true, minZoom: 1 }).setView(start, 3);
+    const esri = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+    const layers = {
+      Satellite: L.tileLayer(`${esri}World_Imagery/MapServer/tile/{z}/{y}/{x}`, { attribution: 'Imagery © Esri', maxZoom: 17 }),
+      Dark: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap contributors', className: 'dark-tiles' }),
+      Streets: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap contributors' }),
+    };
+    layers.Satellite.addTo(map);
+    L.control.layers(layers, null, { position: 'topright' }).addTo(map);
+    L.control.zoom({ position: 'bottomright' }).addTo(map);
+    night = L.polygon([], { stroke: false, fillColor: '#000814', fillOpacity: 0.45, interactive: false }).addTo(map);
+    orbit = {
+      past: L.polyline([], { color: '#94a3b8', weight: 2, dashArray: '4 6' }).addTo(map),
+      next: L.polyline([], { color: '#2dd4bf', weight: 3 }).addTo(map),
+    };
+    footprint = L.circle(start, { radius: 2250000, color: '#2dd4bf', weight: 1, fillOpacity: 0.08, interactive: false }).addTo(map);
+    homeLine = L.polyline([], { color: '#f59e0b', weight: 1.5, dashArray: '2 6' }).addTo(map);
+    marker = L.marker(start, { icon: L.divIcon({ className: 'iss-pin', html: '🛰️', iconSize: [40, 40] }) }).addTo(map);
+    map.on('dragstart', () => { follow = false; document.querySelector('[data-follow]')?.classList.remove('on'); });
+    if (home) L.circleMarker(home, { radius: 7, color: '#fff', fillColor: '#f59e0b', fillOpacity: 1 }).addTo(map);
+    lastDraw = 0;
+    paintIss();
+  }
+
+  function mapTools(wrap) {
+    const tool = (label, text, run) => {
+      const b = el('button', { type: 'button', textContent: text, ariaLabel: label, title: label });
+      b.onclick = () => run(b);
+      return b;
+    };
+    const followButton = tool('Follow the station', '🛰️', (b) => { follow = !follow; b.classList.toggle('on', follow); paintIss(); });
+    followButton.dataset.follow = '1';
+    followButton.classList.toggle('on', follow);
+    return el('div', { className: 'map-tools' }, followButton,
+      tool('Show my location', '◎', async () => {
+        try {
+          home = await locate();
+          L.circleMarker(home, { radius: 7, color: '#fff', fillColor: '#f59e0b', fillOpacity: 1 }).addTo(map);
+          follow = false;
+          followButton.classList.remove('on');
+          paintIss();
+          if (iss) map.fitBounds([home, [iss.latitude, iss.longitude]], { padding: [50, 50], maxZoom: 5 });
+        } catch (err) { alert(err.message); }
+      }),
+      tool('Full screen', '⛶', () => { wrap.classList.toggle('full'); setTimeout(() => map.invalidateSize(), 100); }));
   }
 
   // ── Views ──
@@ -286,25 +439,52 @@
     return el('a', { textContent: 'Remind me', href: `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`, download: 'iss-pass.ics' });
   }
 
+  const compass = (a) => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(a / 45) % 8];
+
   function passCard() {
     const out = el('div');
     const button = el('button', { className: 'btn', type: 'button', textContent: 'Use my location' });
-    const fail = () => out.replaceChildren(note('Location is blocked. Allow it in your browser and try again.'));
-    button.onclick = () => {
-      if (!navigator.geolocation) return fail();
-      navigator.geolocation.getCurrentPosition(async ({ coords }) => {
-        out.replaceChildren(note('Calculating… the server can take a minute to wake up.'));
-        try {
-          const d = await api(`/api/iss/pass/predict?lat=${coords.latitude.toFixed(2)}&lon=${coords.longitude.toFixed(2)}&hours=72`);
-          if (d.stale) throw new Error('Live orbit data is unavailable right now. Please try later.');
-          out.replaceChildren(...(d.passes.length ? d.passes.slice(0, 3).map((p) => el('div', { className: 'row' },
-            el('div', {}, el('b', { textContent: when(p.rise) }), el('small', { textContent: `${Math.round(p.durationSeconds / 60)} min · up to ${Math.round(p.maxElevationDeg)}° · look ${p.direction}` })), calendarLink(p)))
-            : [note('No passes above 10° in the next 3 days.')]));
-        } catch (err) { out.replaceChildren(note(err.message)); }
-      }, fail, { timeout: 15000 });
+    button.onclick = async () => {
+      out.replaceChildren(note('Calculating…'));
+      try {
+        home = await locate();
+        const passes = await predictPasses(...home);
+        out.replaceChildren(...(passes.length ? passes.map((p) => el('div', { className: 'row' },
+          el('div', {}, el('b', { textContent: when(p.rise) }),
+            el('small', { textContent: `${Math.max(1, Math.round((p.set - p.rise) / 60000))} min · up to ${Math.round(p.max)}° · look ${compass(p.dir)}` }), el('br'),
+            el('small', { className: p.visible ? 'up' : '', textContent: p.visible ? '👁 Visible to the eye' : 'Too bright or in shadow to see' })), calendarLink(p)))
+          : [note('No passes above 10° in the next 5 days.')]));
+      } catch (err) { out.replaceChildren(note(err.message)); }
     };
-    return card(el('h3', { textContent: 'Passes over you' }), note('Easiest to see just after sunset or before sunrise.'), el('br'), button, out);
+    return card(el('h3', { textContent: 'Passes over you' }), note('Calculated on your device for the next 5 days. Your location is not uploaded.'), el('br'), button, out);
   }
+
+  // ── Instant answers: live facts the Oracle can give without waiting for the server ──
+  async function instant(text) {
+    const q = text.toLowerCase().replace(/[?.!]/g, '').trim();
+    if (/^(hi|hello|hey|namaste)$/.test(q)) return `Hello ${(user.name || '').split(' ')[0]}! Ask me about the Space Station, the Moon, launches or anything in space.`;
+    if (/where.*(iss|station)|(iss|station).*(now|position|location|speed|altitude|high|fast)/.test(q) && iss) {
+      return `Right now the ISS is at ${num(iss.latitude, 2)}°, ${num(iss.longitude, 2)}°, about ${num(iss.altitude)} km up, moving at ${num(iss.velocity)} km/h. Open the ISS tab to see it on the map.`;
+    }
+    if (/(moon).*(phase|today|tonight)|(phase|today|tonight).*moon/.test(q)) return `Tonight's Moon is a ${moon().name}, about ${moon().lit}% lit.`;
+    if (/next.*(launch|rocket)/.test(q)) {
+      const [l] = await data.launches().catch(() => []);
+      if (l) return `The next launch listed is ${l.name} by ${l.by || 'an unknown provider'}, on ${when(l.net)}.`;
+    }
+    return null;
+  }
+
+  const QUIZ = [
+    ['Which planet is closest to the Sun?', ['Mercury', 'Venus', 'Mars'], 0],
+    ['About how long does the ISS take to circle Earth?', ['90 minutes', '12 hours', '24 hours'], 0],
+    ['Which planet has the Great Red Spot?', ['Saturn', 'Jupiter', 'Neptune'], 1],
+    ['Who was the first human in space?', ['Neil Armstrong', 'Rakesh Sharma', 'Yuri Gagarin'], 2],
+    ['Which Indian mission landed near the Moon\'s south pole in 2023?', ['Chandrayaan-3', 'Mangalyaan', 'Aditya-L1'], 0],
+    ['What is the largest planet?', ['Saturn', 'Earth', 'Jupiter'], 2],
+    ['Sunlight takes about how long to reach Earth?', ['8 seconds', '8 minutes', '8 hours'], 1],
+    ['Which planet spins on its side?', ['Uranus', 'Venus', 'Mercury'], 0],
+  ];
+  const GRAVITY = [['Mercury', 0.38], ['Venus', 0.91], ['Moon', 0.166], ['Mars', 0.38], ['Jupiter', 2.53], ['Saturn', 1.07], ['Uranus', 0.89], ['Neptune', 1.14]];
 
   const VIEWS = {
     home() {
@@ -332,16 +512,14 @@
     },
     iss() {
       const box = el('div', { id: 'map' });
+      const wrap = el('div', { className: 'map-wrap' }, box);
+      wrap.append(mapTools(wrap));
       const cell = (label, key) => { const v = el('strong', { textContent: '—' }); v.dataset.iss = key; return el('div', { className: 'card stat' }, el('p', { textContent: label }), v); };
-      setTimeout(() => {
-        if (!window.L) return box.replaceChildren(note('The map could not load. Live position is shown below.'));
-        map = L.map(box, { zoomControl: false }).setView(iss ? [iss.latitude, iss.longitude] : [0, 0], 3);
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap contributors' }).addTo(map);
-        line = L.polyline([], { color: '#14b8a6' }).addTo(map);
-        marker = L.marker(iss ? [iss.latitude, iss.longitude] : [0, 0], { icon: L.divIcon({ className: 'iss-dot', iconSize: [18, 18] }) }).addTo(map);
-        paintIss();
-      });
-      return [title('Space Station'), box, el('div', { className: 'stats' }, cell('Latitude', 'latitude'), cell('Longitude', 'longitude'), cell('Altitude', 'altitude'), cell('Speed', 'velocity')), passCard()];
+      follow = true;
+      wrap.querySelector('[data-follow]').classList.add('on');
+      setTimeout(() => buildMap(box));
+      return [title('Space Station'), wrap, note('Solid line: the next orbit. Dashed: the last 45 minutes. Shaded: night. Circle: where the station is above the horizon.'),
+        el('div', { className: 'stats' }, cell('Latitude', 'latitude'), cell('Longitude', 'longitude'), cell('Altitude', 'altitude'), cell('Speed', 'velocity'), cell('Station is', 'visibility'), cell('From you', 'distance')), passCard()];
     },
     launches() {
       const search = el('input', { placeholder: 'Search launches…', ariaLabel: 'Search launches' });
@@ -377,25 +555,111 @@
         el('div', { style: 'color:var(--text)' }, el('b', { textContent: a.title }), el('small', { textContent: `${a.newsSite} · ${when(a.publishedAt)}` })))))];
     },
     oracle() {
-      const chat = el('div', { className: 'chat' }, el('div', { className: 'msg', textContent: 'I am the Oracle. Ask me anything about space.' }));
+      const chat = el('div', { className: 'chat' });
+      const bubble = (text, mine) => {
+        const b = el('div', { className: mine ? 'msg me' : 'msg', textContent: text });
+        chat.append(b);
+        b.scrollIntoView({ block: 'nearest' });
+        return b;
+      };
       const input = el('input', { placeholder: 'Ask about space…', maxLength: 1000, ariaLabel: 'Message' });
       let session;
-      const form = el('form', { className: 'compose' }, input, el('button', { className: 'btn', textContent: 'Send' }));
-      form.onsubmit = async (e) => {
-        e.preventDefault();
-        const text = input.value.trim();
-        if (!text) return;
-        input.value = '';
-        const reply = el('div', { className: 'msg', textContent: 'Thinking…' });
-        chat.append(el('div', { className: 'msg me', textContent: text }), reply);
+      const ask = async (text) => {
+        bubble(text, true);
+        const quick = await instant(text);
+        if (quick) return bubble(quick);
+        const reply = bubble('Thinking…');
+        const began = Date.now();
+        const timer = setInterval(() => {
+          const s = Math.round((Date.now() - began) / 1000);
+          reply.textContent = s < 6 ? `Thinking… ${s}s` : `Waking up the server… ${s}s`;
+        }, 1000);
         try {
           const d = await api('/api/chatbot', { message: text, sessionId: session });
           session = d.sessionId;
           reply.textContent = d.reply;
-        } catch (err) { reply.textContent = err.message; }
+          if (window.speechSynthesis) {
+            const speak = el('button', { type: 'button', className: 'speak', textContent: '🔊 Listen' });
+            speak.onclick = () => { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(d.reply)); };
+            reply.append(el('br'), speak);
+          }
+        } catch (err) { reply.textContent = err.message; } finally { clearInterval(timer); }
         reply.scrollIntoView({ block: 'nearest' });
       };
-      return [title('AI Oracle'), card(chat), form];
+      const form = el('form', { className: 'compose' }, input, el('button', { className: 'btn', textContent: 'Send' }));
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        const text = input.value.trim();
+        input.value = '';
+        if (text) ask(text);
+      };
+      const chips = el('div', { className: 'chips' }, ...['Where is the ISS now?', "What is tonight's Moon phase?", 'When is the next launch?', 'Explain black holes simply'].map((q) => {
+        const b = el('button', { type: 'button', textContent: q });
+        b.onclick = () => ask(q);
+        return b;
+      }));
+      // The first reply is ready as soon as the page opens
+      bubble(`Hello ${(user.name || '').split(' ')[0]}! I am the Oracle. ${iss ? `The ISS is ${num(iss.altitude)} km up right now. ` : ''}Tonight's Moon is ${moon().lit}% lit. What would you like to know?`);
+      api('/api/iss/position').catch(() => {}); // wakes a sleeping server before the first question
+      return [title('AI Oracle'), card(chat), chips, form];
+    },
+    sky() {
+      const out = card(note('Use your location to check whether tonight is good for stargazing.'));
+      const button = el('button', { className: 'btn', type: 'button', textContent: 'Check my sky' });
+      button.onclick = async () => {
+        out.replaceChildren(note('Checking…'));
+        try {
+          const [lat, lon] = await locate();
+          const w = await getJson(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&hourly=cloud_cover,temperature_2m&forecast_days=2&timeformat=unixtime`);
+          const hours = w.hourly.time.map((t, i) => ({ t: new Date(t * 1000), cloud: w.hourly.cloud_cover[i], temp: w.hourly.temperature_2m[i] }))
+            .filter((h) => h.t > Date.now() - 3600000 && h.t < Date.now() + 20 * 3600000 && sunElevation(h.t, lat, lon) < -12).slice(0, 12);
+          if (!hours.length) throw new Error('No dark hours found in the next 20 hours.');
+          const cloud = hours.reduce((a, h) => a + h.cloud, 0) / hours.length;
+          const score = Math.round(Math.max(0, 100 - cloud * 0.85 - moon().lit * 0.15));
+          out.replaceChildren(el('div', { className: 'stat' }, el('p', { textContent: 'Stargazing score tonight' }), el('strong', { textContent: `${score} / 100` }),
+            el('small', { textContent: score > 70 ? 'Great night. Go outside!' : score > 40 ? 'Fair. Wait for gaps in the cloud.' : 'Poor. Try another night.' })),
+            ...hours.map((h) => el('div', { className: 'row' }, el('div', {}, el('b', { textContent: h.t.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })),
+              el('small', { textContent: `${h.cloud}% cloud · ${Math.round(h.temp)}°C` }))));
+        } catch (err) { out.replaceChildren(note(err.message)); }
+      };
+      return [title('Sky tonight'), button, out, note('Weather: Open-Meteo.com. The score uses cloud cover and Moon brightness.')];
+    },
+    quiz() {
+      let i = 0;
+      let score = 0;
+      const box = card();
+      const best = Number(store.get('localStorage', 'ax_quiz')) || 0;
+      const draw = () => {
+        if (i === QUIZ.length) {
+          store.set('localStorage', 'ax_quiz', String(Math.max(score, best)));
+          const again = el('button', { className: 'btn', type: 'button', textContent: 'Play again' });
+          again.onclick = () => show('quiz');
+          return box.replaceChildren(el('h3', { textContent: `You scored ${score} of ${QUIZ.length}` }), note(`Best: ${Math.max(score, best)}`), again);
+        }
+        const [question, options, answer] = QUIZ[i];
+        const buttons = options.map((text, n) => {
+          const b = el('button', { type: 'button', className: 'option', textContent: text });
+          b.onclick = () => {
+            if (n === answer) score += 1;
+            buttons.forEach((x, k) => { x.disabled = true; if (k === answer) x.classList.add('right'); });
+            if (n !== answer) b.classList.add('wrong');
+            setTimeout(() => { i += 1; draw(); }, 900);
+          };
+          return b;
+        });
+        box.replaceChildren(note(`Question ${i + 1} of ${QUIZ.length}`), el('h3', { textContent: question }), ...buttons);
+      };
+      draw();
+      return [title('Space quiz'), box];
+    },
+    weight() {
+      const input = el('input', { type: 'number', min: 1, max: 500, placeholder: 'Your weight in kg', ariaLabel: 'Your weight in kilograms' });
+      const out = el('div', { className: 'stats' });
+      input.oninput = () => {
+        const kg = Number(input.value);
+        out.replaceChildren(...(kg > 0 ? GRAVITY.map(([name, g]) => el('div', { className: 'card stat' }, el('p', { textContent: name }), el('strong', { textContent: `${num(kg * g, 1)} kg` }))) : []));
+      };
+      return [title('Weight on other worlds'), input, note('What a bathroom scale set for Earth would read.'), out];
     },
     moon() {
       const m = moon();
@@ -407,8 +671,8 @@
     },
     about() {
       return [title('About AetherOS'), card(note('AetherOS puts space data in one place: the Space Station, rocket launches, near-Earth objects, space news and an AI assistant, on any phone or computer.')),
-        card(el('h3', { textContent: 'Data sources' }), note('NASA, wheretheiss.at, Celestrak, Launch Library 2, Spaceflight News and OpenStreetMap.')),
-        card(el('h3', { textContent: 'Your location' }), note('Asked only when you press the button. It is sent to the AetherOS server to calculate passes.'))];
+        card(el('h3', { textContent: 'Data sources' }), note('NASA, wheretheiss.at, Launch Library 2, Spaceflight News, Open-Meteo, OpenStreetMap and Esri.')),
+        card(el('h3', { textContent: 'Your location' }), note('Asked only when you press a button. Passes are calculated on your device. Sky tonight sends a rounded location to Open-Meteo.'))];
     },
     developer() {
       const app = (name, about, url) => card(el('h3', { textContent: name }), note(about), el('a', { textContent: 'Open ↗', href: url, target: '_blank', rel: 'noopener' }));
@@ -422,12 +686,13 @@
 
   // ── Navigation ──
   const TABS = [['home', 'Home', 'home'], ['iss', 'ISS', 'iss'], ['launches', 'Launches', 'rocket'], ['watch', 'Watchlist', 'star'], ['more', 'More', 'more']];
-  const MORE = [['asteroids', 'Asteroids', 'rock'], ['news', 'News', 'news'], ['oracle', 'Oracle', 'chat'], ['moon', 'Moon', 'moon'], ['about', 'About', 'info'], ['developer', 'Developer', 'code']];
+  const MORE = [['sky', 'Sky tonight', 'moon'], ['quiz', 'Quiz', 'star'], ['weight', 'My weight', 'rock'], ['asteroids', 'Asteroids', 'rock'], ['news', 'News', 'news'], ['oracle', 'Oracle', 'chat'], ['moon', 'Moon', 'moon'], ['about', 'About', 'info'], ['developer', 'Developer', 'code']];
   let current = 'home';
 
   function show(name) {
     current = name;
     closeSheet();
+    window.speechSynthesis?.cancel();
     if (map) { map.remove(); map = null; }
     $('view').replaceChildren(...VIEWS[name]());
     const tab = TABS.some(([k]) => k === name) ? name : 'more';
