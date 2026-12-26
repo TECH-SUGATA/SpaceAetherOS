@@ -56,7 +56,7 @@ async function getTLE() {
   } catch (err) {
     // Degrade gracefully rather than throwing — predictions will be
     // slightly stale but the feature stays usable.
-    return FALLBACK_TLE;
+    return { ...FALLBACK_TLE, fallback: true };
   }
 }
 
@@ -159,11 +159,12 @@ async function predictPasses(lat, lon, altMeters = 0, opts = {}) {
     hoursAhead,
     tleEpoch: satrec.epochyr !== undefined ? `20${satrec.epochyr}-day${Math.floor(satrec.epochdays)}` : null,
     passCount: passes.length,
+    stale: Boolean(tle.fallback),
     passes,
     method: 'SGP4 propagation (satellite.js) against live Celestrak TLE — 10s step topocentric look angles',
   };
 
-  cache.set(cacheKey, result, 900); // 15 min — TLE-driven, doesn't change fast
+  cache.set(cacheKey, result, tle.fallback ? 60 : 900); // 15 min — TLE-driven, doesn't change fast
   return result;
 }
 

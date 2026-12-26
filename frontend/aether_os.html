@@ -463,6 +463,7 @@
     -webkit-text-fill-color: var(--text) !important;
   }
 </style>
+<link rel="stylesheet" href="experience.css"/>
 </head>
 <body>
 
@@ -483,10 +484,11 @@
         <span class="msym" style="color:var(--primary);font-size:28px;filter:drop-shadow(0 0 8px rgba(0,245,255,0.8));">rocket_launch</span>
         <span style="font-family:'Sora',sans-serif;font-weight:700;font-size:20px;color:var(--primary);" class="glow-primary">AETHER_OS</span>
       </div>
-      <div class="hidden md:flex" style="display:none;gap:36px;align-items:center;" id="landing-nav-links">
-        <a href="#" onclick="showPage('dashboard')" style="color:var(--text-dim);font-size:13px;font-weight:500;letter-spacing:0.05em;text-decoration:none;text-transform:uppercase;transition:color 0.2s;" onmouseover="this.style.color='var(--primary)'" onmouseout="this.style.color='var(--text-dim)'">Command Center</a>
-        <a href="#" style="color:var(--text-dim);font-size:13px;font-weight:500;letter-spacing:0.05em;text-decoration:none;text-transform:uppercase;transition:color 0.2s;" onmouseover="this.style.color='var(--primary)'" onmouseout="this.style.color='var(--text-dim)'">ISS Live</a>
-        <a href="#" style="color:var(--text-dim);font-size:13px;font-weight:500;letter-spacing:0.05em;text-decoration:none;text-transform:uppercase;transition:color 0.2s;" onmouseover="this.style.color='var(--primary)'" onmouseout="this.style.color='var(--text-dim)'">Launch Log</a>
+      <div id="landing-nav-links">
+        <a href="#" onclick="showPage('dashboard');return false;">Command Center</a>
+        <a href="#tools">Mission Tools</a>
+        <a href="#about">About</a>
+        <a href="#developer">Developer</a>
       </div>
       <div style="display:flex;align-items:center;gap:16px;">
         <button onclick="showPage('dashboard')" style="padding:9px 22px;border-radius:8px;" class="btn-primary">Dashboard</button>
@@ -614,6 +616,55 @@
     </div>
   </section>
 
+  <!-- MISSION TOOLS -->
+  <section class="ax-section" id="tools">
+    <h2>Mission <span class="ax-grad">Tools</span></h2>
+    <p class="ax-sub">Made for tonight's sky. Press Ctrl + K (or ⌘ K) to jump anywhere.</p>
+    <div class="ax-grid">
+      <article class="ax-tile">
+        <span class="msym">satellite_alt</span><h3>Station overhead</h3>
+        <p class="ax-sub">When the ISS next passes above you. Easiest to see just after sunset or before sunrise.</p>
+        <button type="button" class="ax-btn" id="ax-pass-btn"><span class="msym">my_location</span> Use my location</button>
+        <div id="ax-passes" aria-live="polite"></div>
+      </article>
+      <article class="ax-tile">
+        <span class="msym">rocket_launch</span><h3>Next launches</h3>
+        <div id="ax-launches" class="ax-sub">Loading…</div>
+        <p class="ax-sub" style="font-size:11px;margin-top:10px;">Data: The Space Devs, Launch Library 2</p>
+      </article>
+      <article class="ax-tile">
+        <span class="msym">dark_mode</span><h3>Tonight's Moon</h3>
+        <div id="ax-moon" style="text-align:center;"></div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section class="ax-section" id="about">
+    <h2>About <span class="ax-grad">AetherOS</span></h2>
+    <p class="ax-sub" style="max-width:720px;">AetherOS puts space data in one place: the Space Station's position, near-Earth objects, launches, space news and an AI assistant. It is built to make the sky easy to follow from any phone or computer.</p>
+    <div class="ax-grid">
+      <article class="ax-tile"><span class="msym">public</span><h3>Open data</h3><p class="ax-sub">Draws on NASA, wheretheiss.at, Celestrak, Spaceflight News and Launch Library.</p></article>
+      <article class="ax-tile"><span class="msym">shield_lock</span><h3>Your location</h3><p class="ax-sub">Asked only when you press the button. It is sent to our server to calculate passes.</p></article>
+      <article class="ax-tile"><span class="msym">code</span><h3>Built with</h3><p class="ax-sub">JavaScript, Node.js, Express, MongoDB, Socket.io and Firebase sign-in.</p></article>
+    </div>
+  </section>
+
+  <!-- DEVELOPER -->
+  <section class="ax-section" id="developer">
+    <h2>The <span class="ax-grad">Developer</span></h2>
+    <div class="ax-grid">
+      <article class="ax-tile">
+        <div style="width:72px;height:72px;border-radius:22px;display:grid;place-items:center;background:linear-gradient(135deg,#00f5ff,#a78bfa,#f472b6);color:#030712;font:800 24px 'Sora',sans-serif;">SN</div>
+        <h3>Sugata Nayak</h3>
+        <p class="ax-sub">Creator of AetherOS.</p>
+        <a class="ax-btn" href="https://github.com/TECH-SUGATA" target="_blank" rel="noopener">GitHub ↗</a>
+      </article>
+      <article class="ax-tile"><span class="msym">monitoring</span><h3>StockVision</h3><p class="ax-sub">AI-powered stock market dashboard.</p><a class="ax-btn" href="https://live-stock-market-dashboard-app.vercel.app/markets" target="_blank" rel="noopener">Open app ↗</a></article>
+      <article class="ax-tile"><span class="msym">potted_plant</span><h3>Aurevia</h3><p class="ax-sub">AI plant therapist.</p><a class="ax-btn" href="https://aurevia-swart-mu.vercel.app/" target="_blank" rel="noopener">Open app ↗</a></article>
+    </div>
+  </section>
+
   <!-- FOOTER -->
   <footer style="position:relative;z-index:1;border-top:1px solid rgba(255,255,255,0.06);padding:32px 24px;background:rgba(3,7,18,0.5);">
     <div class="aurora-strip"></div>
@@ -629,119 +680,44 @@
 </div>
 
 <!-- ═══════════════════════ PAGE 2: LOGIN ═══════════════════════ -->
-<div id="page-login" class="page active" style="align-items:center;justify-content:center;min-height:100dvh;padding:24px;">
-
-  <!-- Back -->
-
-  <!-- Login Card -->
-  <div style="width:100%;max-width:460px;position:relative;z-index:1;" class="animate-fade-in">
-
-    <!-- Corner accents -->
-    <div style="position:absolute;top:-8px;left:-8px;width:20px;height:20px;border-top:2px solid rgba(0,245,255,0.5);border-left:2px solid rgba(0,245,255,0.5);border-radius:2px;pointer-events:none;"></div>
-    <div style="position:absolute;top:-8px;right:-8px;width:20px;height:20px;border-top:2px solid rgba(0,245,255,0.5);border-right:2px solid rgba(0,245,255,0.5);border-radius:2px;pointer-events:none;"></div>
-    <div style="position:absolute;bottom:-8px;left:-8px;width:20px;height:20px;border-bottom:2px solid rgba(0,245,255,0.5);border-left:2px solid rgba(0,245,255,0.5);border-radius:2px;pointer-events:none;"></div>
-    <div style="position:absolute;bottom:-8px;right:-8px;width:20px;height:20px;border-bottom:2px solid rgba(0,245,255,0.5);border-right:2px solid rgba(0,245,255,0.5);border-radius:2px;pointer-events:none;"></div>
-
-    <div class="glass-strong" style="border-radius:20px;overflow:hidden;">
-      <!-- Top gradient line -->
-      <div style="height:2px;background:linear-gradient(90deg,transparent,var(--primary),var(--secondary),var(--tertiary),transparent);"></div>
-
-      <div style="padding:clamp(28px,6vw,52px);">
-        <!-- Header -->
-        <div style="text-align:center;margin-bottom:36px;">
-          <div class="animate-float" style="margin-bottom:16px;">
-            <span class="msym fill" style="font-size:52px;color:var(--primary);filter:drop-shadow(0 0 16px rgba(0,245,255,0.8));">rocket_launch</span>
-          </div>
-          <h1 style="font-family:'Sora',sans-serif;font-size:clamp(22px,4vw,32px);font-weight:700;color:var(--primary);letter-spacing:-0.02em;text-transform:uppercase;margin-bottom:6px;" class="glow-primary">AETHER_OS</h1>
-          <p style="font-family:'Geist Mono',monospace;font-size:11px;color:var(--text-dim);letter-spacing:0.2em;text-transform:uppercase;">Secure Personnel Uplink</p>
-        </div>
-
-        <!-- Form -->
-        <div style="display:flex;flex-direction:column;gap:20px;">
-
-          <!-- Name: visible only during account registration -->
-          <div class="input-wrapper" id="signup-name-wrap" style="display:none;">
-            <input type="text" class="input-field" placeholder=" " id="signup-name" autocomplete="name" maxlength="50"/>
-            <label class="input-label" for="signup-name">Commander Name</label>
-            <span class="msym input-icon">person</span>
-          </div>
-
-          <!-- Email -->
-          <div class="input-wrapper">
-            <input type="email" class="input-field" placeholder=" " id="login-email"/>
-            <label class="input-label" for="login-email">Commander ID / Email</label>
-            <span class="msym input-icon">badge</span>
-          </div>
-
-          <!-- Password -->
-          <div class="input-wrapper">
-            <input type="password" class="input-field" placeholder=" " id="login-pw"/>
-            <label class="input-label" for="login-pw">Security Passkey</label>
-            <span class="msym input-icon">lock</span>
-          </div>
-
-          <!-- Confirm password: visible only during account registration -->
-          <div class="input-wrapper" id="confirm-password-wrap" style="display:none;">
-            <input type="password" class="input-field" placeholder=" " id="login-confirm-pw" autocomplete="new-password"/>
-            <label class="input-label" for="login-confirm-pw">Confirm Security Passkey</label>
-            <span class="msym input-icon">verified_user</span>
-          </div>
-
-          <!-- Strength indicator -->
-          <div style="padding:0 4px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-              <span style="font-family:'Geist Mono',monospace;font-size:10px;color:var(--text-dim);letter-spacing:0.12em;text-transform:uppercase;">Encryption Strength</span>
-              <span style="font-family:'Geist Mono',monospace;font-size:10px;color:var(--primary);letter-spacing:0.12em;text-transform:uppercase;">Optimal</span>
-            </div>
-            <div style="display:flex;gap:4px;height:4px;">
-              <div style="flex:1;background:var(--primary);border-radius:2px;box-shadow:0 0 8px rgba(0,245,255,0.7);"></div>
-              <div style="flex:1;background:var(--primary);border-radius:2px;box-shadow:0 0 8px rgba(0,245,255,0.7);"></div>
-              <div style="flex:1;background:rgba(0,245,255,0.3);border-radius:2px;"></div>
-              <div style="flex:1;background:rgba(255,255,255,0.08);border-radius:2px;"></div>
-            </div>
-          </div>
-
-          <!-- CTA -->
-          <button id="email-auth-button" onclick="handleEmailAuth()" class="btn-primary" style="width:100%;padding:14px;border-radius:10px;font-size:13px;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:4px;">
-            Initialize Connection
-            <span class="msym" style="font-size:18px;">arrow_forward</span>
-          </button>
-          <p id="auth-message" role="status" aria-live="polite" style="display:none;font-size:12px;line-height:1.5;padding:10px 12px;border-radius:8px;"></p>
-
-          <!-- Divider -->
-          <div style="display:flex;align-items:center;gap:16px;opacity:0.5;">
-            <div style="flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.2));"></div>
-            <span style="font-family:'Geist Mono',monospace;font-size:10px;color:var(--text-dim);letter-spacing:0.14em;text-transform:uppercase;">External Relay</span>
-            <div style="flex:1;height:1px;background:linear-gradient(90deg,rgba(255,255,255,0.2),transparent);"></div>
-          </div>
-
-          <!-- Google -->
-          <button id="google-auth-button" onclick="handleGoogleAuth()" class="btn-outline" style="width:100%;padding:13px;border-radius:10px;font-size:13px;display:flex;align-items:center;justify-content:center;gap:12px;">
-            <svg width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<div id="page-login" class="page active">
+  <div class="ax-hero animate-fade-in">
+    <div class="ax-orbit" aria-hidden="true"><i></i></div>
+    <h2>The sky is live.<br/><span class="ax-grad">Step into it.</span></h2>
+    <p>Track the Space Station over your own roof, follow the next rocket launches and ask the Oracle anything about space.</p>
+    <div class="ax-chips">
+      <span class="ax-chip">🛰️ ISS passes for your location</span>
+      <span class="ax-chip">🚀 Launch countdowns</span>
+      <span class="ax-chip">🌙 Tonight's Moon</span>
+    </div>
+  </div>
+  <div class="ax-card animate-fade-in">
+    <div style="font:700 13px 'Geist Mono',monospace;color:var(--primary);letter-spacing:.2em;">AETHER_OS</div>
+    <h1 id="ax-title">Welcome back</h1>
+    <button type="button" id="google-auth-button" onclick="handleGoogleAuth()">
+      <svg width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
               <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
               <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
               <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
               <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
             </svg>
-            Authenticate with Google
-          </button>
-
-          <p id="auth-mode-text" style="text-align:center;font-size:14px;color:var(--text-dim);">New to AETHER_OS? <a href="#" onclick="toggleAuthMode('signup');return false;" style="color:var(--primary);text-decoration:underline;text-underline-offset:3px;">Create account</a></p>
-          <!-- Install as app -->
-          <button type="button" id="install-app-button" class="btn-outline" style="width:100%;padding:13px;border-radius:10px;font-size:13px;display:flex;align-items:center;justify-content:center;gap:8px;">
-            <span class="msym" style="font-size:18px;">install_mobile</span>
-            Install App
-          </button>
-          <p id="install-help" role="status" style="display:none;text-align:center;font-size:12px;line-height:1.5;color:var(--text-dim);"></p>
-
-          <p style="text-align:center;font-size:11px;color:var(--text-dim);">Email accounts are securely managed by the AETHER_OS backend.</p>
-        </div>
-      </div>
-    </div>
+      Continue with Google
+    </button>
+    <div class="ax-or">or use email</div>
+    <div class="ax-field" id="signup-name-wrap" style="display:none;"><label for="signup-name">Name</label><input type="text" id="signup-name" autocomplete="name" maxlength="50"/></div>
+    <div class="ax-field"><label for="login-email">Email</label><input type="email" id="login-email" autocomplete="email" placeholder="you@example.com"/></div>
+    <div class="ax-field"><label for="login-pw">Password</label><input type="password" id="login-pw" autocomplete="current-password"/><button type="button" class="ax-eye" data-eye="login-pw" aria-label="Show password"><span class="msym">visibility</span></button></div>
+    <div id="ax-strength"><b></b><span></span></div>
+    <div class="ax-field" id="confirm-password-wrap" style="display:none;"><label for="login-confirm-pw">Confirm password</label><input type="password" id="login-confirm-pw" autocomplete="new-password"/><button type="button" class="ax-eye" data-eye="login-confirm-pw" aria-label="Show password"><span class="msym">visibility</span></button></div>
+    <button id="email-auth-button" onclick="handleEmailAuth()" class="btn-primary" style="width:100%;padding:14px;border-radius:14px;">Sign in</button>
+    <p id="auth-message" role="status" aria-live="polite" style="display:none;font-size:12px;line-height:1.5;padding:10px 12px;border-radius:8px;"></p>
+    <p id="auth-mode-text" style="text-align:center;font-size:14px;color:var(--text-dim);">New to AETHER_OS? <a href="#" onclick="toggleAuthMode('signup');return false;" style="color:var(--primary);">Create account</a></p>
+    <button type="button" id="install-app-button" class="ax-btn" style="justify-content:center;margin:0;"><span class="msym" style="font-size:18px;">install_mobile</span> Install App</button>
+    <p id="install-help" role="status" style="display:none;text-align:center;font-size:12px;line-height:1.5;color:var(--text-dim);"></p>
   </div>
 </div>
 
-  <!-- ═══════════════════════ PAGE 3: DASHBOARD ═══════════════════════ -->
+<!-- ═══════════════════════ PAGE 3: DASHBOARD ═══════════════════════ -->
 <div id="page-dashboard" class="page">
 
   <!-- Sidebar Overlay (mobile) -->
@@ -787,6 +763,11 @@
         AI Oracle
       </a>
     </nav>
+
+    <a class="nav-item" href="#" onclick="closeSidebar();showPage('landing');document.getElementById('about').scrollIntoView();return false;">
+      <span class="msym" style="font-size:22px;">info</span>
+      About and Developer
+    </a>
 
     <div style="padding:16px;border-top:1px solid rgba(255,255,255,0.06);">
       <button onclick="handleSignOut()" style="width:100%;padding:10px;border-radius:8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);color:var(--text-dim);font-size:13px;cursor:pointer;display:flex;align-items:center;gap:8px;justify-content:center;transition:all 0.2s;" onmouseover="this.style.borderColor='rgba(0,245,255,0.3)';this.style.color='var(--primary)'" onmouseout="this.style.borderColor='rgba(255,255,255,0.08)';this.style.color='var(--text-dim)'">
@@ -1588,12 +1569,14 @@
     const modeText = document.getElementById("auth-mode-text");
     const password = document.getElementById("login-pw");
     const confirm = document.getElementById("login-confirm-pw");
-    if (nameWrap) nameWrap.style.display = signup ? "block" : "none";
-    if (confirmWrap) confirmWrap.style.display = signup ? "block" : "none";
+    if (nameWrap) nameWrap.style.display = signup ? "flex" : "none";
+    const title = document.getElementById("ax-title");
+    if (title) title.textContent = signup ? "Create your account" : "Welcome back";
+    if (confirmWrap) confirmWrap.style.display = signup ? "flex" : "none";
     if (button && !authBusy) {
       button.innerHTML = signup
-        ? 'Create Secure Account <span class="msym" style="font-size:18px;">person_add</span>'
-        : 'Initialize Connection <span class="msym" style="font-size:18px;">arrow_forward</span>';
+        ? 'Create account'
+        : 'Sign in';
     }
     if (modeText) {
       modeText.innerHTML = signup
@@ -1782,5 +1765,6 @@
 })();
 </script>
 
+<script src="experience.js"></script>
 </body>
 </html>
