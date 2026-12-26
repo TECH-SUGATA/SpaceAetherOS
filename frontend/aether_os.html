@@ -474,7 +474,7 @@
 <div class="nebula-3"></div>
 
 <!-- ═══════════════════════ PAGE 1: LANDING ═══════════════════════ -->
-<div id="page-landing" class="page active">
+<div id="page-landing" class="page">
 
   <!-- NAV -->
   <nav style="position:fixed;top:0;left:0;right:0;z-index:50;height:70px;background:rgba(3,7,18,0.8);backdrop-filter:blur(30px);border-bottom:1px solid rgba(255,255,255,0.06);">
@@ -629,12 +629,9 @@
 </div>
 
 <!-- ═══════════════════════ PAGE 2: LOGIN ═══════════════════════ -->
-<div id="page-login" class="page" style="align-items:center;justify-content:center;min-height:100dvh;padding:24px;">
+<div id="page-login" class="page active" style="align-items:center;justify-content:center;min-height:100dvh;padding:24px;">
 
   <!-- Back -->
-  <button onclick="showPage('landing')" style="position:fixed;top:20px;left:20px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:8px 16px;color:var(--text-dim);font-size:13px;cursor:pointer;display:flex;align-items:center;gap:6px;z-index:60;transition:all 0.2s;" onmouseover="this.style.borderColor='rgba(0,245,255,0.4)';this.style.color='var(--primary)'" onmouseout="this.style.borderColor='rgba(255,255,255,0.1)';this.style.color='var(--text-dim)'">
-    <span class="msym" style="font-size:16px;">arrow_back</span> Back
-  </button>
 
   <!-- Login Card -->
   <div style="width:100%;max-width:460px;position:relative;z-index:1;" class="animate-fade-in">
@@ -1162,9 +1159,8 @@
   window.aetherCurrentUser = window.aetherCurrentUser || null;
 
   function showPage(name) {
-    if (name === 'dashboard' && !window.aetherCurrentUser) {
-      name = 'login';
-    }
+    // Signed-out visitors see the login page; signed-in users see the dashboard
+    name = window.aetherCurrentUser ? 'dashboard' : 'login';
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
     const page = document.getElementById('page-' + name);
     if (!page) return;
@@ -1731,6 +1727,7 @@
   async function restoreSession() {
     const token = sessionStorage.getItem(TOKEN_KEY);
     if (!token) return;
+    setBusy(true, "Restoring session...");
     try {
       const user = await authApi("/api/auth/me", null, token);
       window.aetherCurrentUser = user;
@@ -1742,6 +1739,8 @@
       sessionStorage.removeItem(TOKEN_KEY);
       sessionStorage.removeItem(USER_KEY);
       window.aetherCurrentUser = null;
+    } finally {
+      setBusy(false);
     }
   }
 
