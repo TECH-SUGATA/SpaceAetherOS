@@ -4,6 +4,10 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>AETHER_OS — Explore The Universe</title>
+<link rel="manifest" href="manifest.webmanifest"/>
+<meta name="theme-color" content="#030712"/>
+<link rel="icon" href="icon-192.png"/>
+<link rel="apple-touch-icon" href="icon-180.png"/>
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Geist+Mono:wght@300;400;500;600&family=Geist:wght@300;400;500;600&display=swap" rel="stylesheet"/>
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1" rel="stylesheet"/>
@@ -726,6 +730,13 @@
           </button>
 
           <p id="auth-mode-text" style="text-align:center;font-size:14px;color:var(--text-dim);">New to AETHER_OS? <a href="#" onclick="toggleAuthMode('signup');return false;" style="color:var(--primary);text-decoration:underline;text-underline-offset:3px;">Create account</a></p>
+          <!-- Install as app -->
+          <button type="button" id="install-app-button" class="btn-outline" style="width:100%;padding:13px;border-radius:10px;font-size:13px;display:flex;align-items:center;justify-content:center;gap:8px;">
+            <span class="msym" style="font-size:18px;">install_mobile</span>
+            Install App
+          </button>
+          <p id="install-help" role="status" style="display:none;text-align:center;font-size:12px;line-height:1.5;color:var(--text-dim);"></p>
+
           <p style="text-align:center;font-size:11px;color:var(--text-dim);">Email accounts are securely managed by the AETHER_OS backend.</p>
         </div>
       </div>
@@ -1736,6 +1747,39 @@
 
   renderAuthMode();
   restoreSession();
+</script>
+
+<!-- Install as app (PWA) -->
+<script>
+(() => {
+  const button = document.getElementById('install-app-button');
+  const help = document.getElementById('install-help');
+  let deferredPrompt = null;
+  const show = (text) => { help.textContent = text; help.style.display = 'block'; };
+  const hide = () => { button.style.display = 'none'; help.style.display = 'none'; };
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  // Already running as an installed app
+  if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) hide();
+
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; });
+  window.addEventListener('appinstalled', hide);
+
+  button.addEventListener('click', async () => {
+    if (deferredPrompt) {
+      const prompt = deferredPrompt;
+      deferredPrompt = null;
+      prompt.prompt();
+      await prompt.userChoice;
+      return;
+    }
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    show(ios
+      ? 'Tap the Share button, then "Add to Home Screen".'
+      : 'Open your browser menu and choose "Install app" or "Add to Home screen". It may already be installed.');
+  });
+})();
 </script>
 
 </body>
