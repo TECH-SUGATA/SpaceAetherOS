@@ -1,62 +1,34 @@
 // src/services/passwordResetService.js
-// Firebase emails the reset link. MongoDB stays the place where logins are checked:
-// the first sign-in with the new password proves ownership and saves it here.
+// Firebase emails the reset link. Most accounts already exist there; this only prepares
+// accounts made before email sign-in moved to Firebase.
 const crypto = require('crypto');
+const validator = require('validator');
 const User = require('../models/User');
 const { getFirebaseAuth } = require('../config/firebase');
-const { generateToken } = require('../utils/jwt');
 
-const WINDOW_MS = 24 * 60 * 60 * 1000;
-const fail = (message, statusCode) => Object.assign(new Error(message), { statusCode });
+const emailForms = (email) => [...new Set([email.toLowerCase(), validator.normalizeEmail(email) || email.toLowerCase()])];
 
-function requireFirebase() {
+// Returns the address the app should ask Firebase to email
+async function requestReset(typed) {
   const auth = getFirebaseAuth();
-  if (!auth) throw fail('Password reset is not available right now.', 503);
-  return auth;
-}
+  if (!auth) throw Object.assign(new Error('Password reset is not available right now.'), { statusCode: 503 });
 
-// Make sure Firebase knows this email, so it can send the link
-async function requestReset(email) {
-  const auth = requireFirebase();
-  const user = await User.findOne({ email }).select('+resetRequestedAt');
-  if (!user || !user.isActive || user.authProvider !== 'local') return;
-  if (user.resetRequestedAt && Date.now() - user.resetRequestedAt < 60000) return;
+  const email = typed.toLowerCase();
+  const user = await User.findOne({ email: { $in: emailForms(email) } });
+  // Accounts already linked to Firebase (including Google) need no preparation
+  if (!user || !user.isActive || user.firebaseUid || user.authProvider !== 'local') return email;
 
   // A random, unverified password shuts out anyone who registered this email in Firebase first
   const locked = { password: crypto.randomBytes(32).toString('base64url'), emailVerified: false };
   try {
-    const existing = await auth.getUserByEmail(email);
+    const existing = await auth.getUserByEmail(user.email);
     await auth.updateUser(existing.uid, locked);
   } catch (err) {
     if (err.code !== 'auth/user-not-found') throw err;
-    await auth.createUser({ email, ...locked });
+    await auth.createUser({ email: user.email, ...locked });
   }
   await User.updateOne({ _id: user._id }, { resetRequestedAt: new Date() });
+  return user.email;
 }
 
-async function finishReset(idToken, password) {
-  const invalid = () => fail('Invalid credentials.', 401);
-  let token;
-  try {
-    token = await requireFirebase().verifyIdToken(idToken, true);
-  } catch (err) {
-    if (err.statusCode) throw err;
-    throw invalid();
-  }
-  // Only a password sign-in from an email owner (the reset link verifies the email)
-  if (token.firebase?.sign_in_provider !== 'password' || !token.email_verified) throw invalid();
-
-  const user = await User.findOne({ email: token.email.toLowerCase() }).select('+resetRequestedAt');
-  const asked = user?.resetRequestedAt?.getTime();
-  if (!user || !user.isActive || user.authProvider !== 'local' || !asked) throw invalid();
-  if (Date.now() - asked > WINDOW_MS || token.auth_time < Math.floor(asked / 1000)) throw invalid();
-
-  user.password = password;
-  user.passwordChangedAt = new Date();
-  user.resetRequestedAt = undefined;
-  user.lastLogin = new Date();
-  await user.save();
-  return { user: user.toPublicJSON(), token: generateToken({ id: user._id, email: user.email, role: user.role }) };
-}
-
-module.exports = { requestReset, finishReset };
+module.exports = { requestReset, emailForms };

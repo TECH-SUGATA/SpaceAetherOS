@@ -120,7 +120,7 @@
     try {
       const data = await api('/api/auth/forgot-password', { email });
       await window.Aether.sendReset(data.email);
-      resetNote('If this email has a password account, a link is on its way. Check spam too. Then log in with your new password. Google users: use "Continue with Google".', true);
+      resetNote('If this email has an account, a reset link is on its way. Check spam too, then log in with your new password.', true);
     } catch (err) { resetNote(err.message); } finally { $('reset-submit').disabled = false; }
   };
 
@@ -145,13 +145,21 @@
     message('');
     setBusy(true, signup ? 'Creating account…' : 'Logging in…');
     try {
-      let data;
-      try {
-        data = await api(signup ? '/api/auth/register' : '/api/auth/login', signup ? { name, email, password } : { email, password });
-      } catch (err) {
-        // A password changed through the reset link is not on the server yet
-        if (signup || err.status !== 401 || !window.Aether.finishReset) throw err;
-        data = await window.Aether.finishReset(cleanEmail(email), password).catch(() => { throw err; });
+      if (!window.Aether.logIn) throw new Error('Still loading. Try again in a moment.');
+      if (signup) {
+        await window.Aether.signUp(name, email, password);
+        $('switch').onclick();
+        $('password').value = '';
+        return message('Account created. Open the link we emailed you (check spam), then log in.', true);
+      }
+      const forms = [...new Set([email, cleanEmail(email)])];
+      let data = null;
+      for (const form of forms) data = data || await window.Aether.logIn(form, password);
+      if (!data) {
+        // Accounts made before the move to Firebase
+        data = await api('/api/auth/login', { email, password }).catch((err) => {
+          throw err.status === 401 ? new Error('Wrong email or password. Try "Forgot password".') : err;
+        });
       }
       signedIn(data);
     } catch (err) { message(err.message); } finally { setBusy(false); }

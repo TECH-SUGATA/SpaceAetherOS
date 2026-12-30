@@ -4,16 +4,6 @@ const User = require('../models/User');
 const passwordReset = require('../services/passwordResetService');
 const { successResponse, errorResponse } = require('../utils/apiResponse');
 
-const register = async (req, res, next) => {
-  try {
-    const { name, email, password } = req.body;
-    const result = await authService.register({ name, email, password });
-    return successResponse(res, result, 'Registration successful. Welcome to AetherOS.', 201);
-  } catch (err) {
-    next(err);
-  }
-};
-
 const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
@@ -28,8 +18,8 @@ const googleLogin = async (req, res, next) => {
   try {
     const { idToken } = req.body;
     if (!idToken) return errorResponse(res, 'Firebase ID token required.', 400);
-    const result = await authService.googleLogin(idToken);
-    return successResponse(res, result, 'Google authentication successful.');
+    const result = await authService.firebaseLogin(idToken);
+    return successResponse(res, result, 'Signed in.');
   } catch (err) {
     next(err);
   }
@@ -37,19 +27,9 @@ const googleLogin = async (req, res, next) => {
 
 const forgotPassword = async (req, res, next) => {
   try {
-    await passwordReset.requestReset(req.body.email);
     // Same reply for every address; the app then asks Firebase to email the link
-    return successResponse(res, { email: req.body.email }, 'Request received.');
-  } catch (err) {
-    next(err);
-  }
-};
-
-const finishReset = async (req, res, next) => {
-  try {
-    const { idToken, password } = req.body;
-    const result = await passwordReset.finishReset(idToken, password);
-    return successResponse(res, result, 'Password changed.');
+    const email = await passwordReset.requestReset(req.body.email);
+    return successResponse(res, { email }, 'Request received.');
   } catch (err) {
     next(err);
   }
@@ -97,4 +77,4 @@ const logout = (req, res) => {
   return successResponse(res, null, 'Logged out successfully.');
 };
 
-module.exports = { register, login, googleLogin, forgotPassword, finishReset, getMe, updateProfile, changePassword, logout };
+module.exports = { login, googleLogin, forgotPassword, getMe, updateProfile, changePassword, logout };

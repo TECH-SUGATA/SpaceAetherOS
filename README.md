@@ -286,9 +286,9 @@ FRONTEND_URL=https://space-aether-os.vercel.app
 ### Authentication
 | Method | Endpoint | Auth | Description |
 |---|---|---|---|
-| `POST` | `/api/auth/register` | ❌ | Register new user |
+| `POST` | `/api/auth/forgot-password` | ❌ | Prepare a password reset (Firebase sends the email) |
 | `POST` | `/api/auth/login` | ❌ | Email/password login |
-| `POST` | `/api/auth/google` | ❌ | Firebase Google OAuth |
+| `POST` | `/api/auth/firebase` | ❌ | Sign in with a Firebase ID token (Google or email) |
 | `GET` | `/api/auth/me` | ✅ | Get current user profile |
 | `POST` | `/api/auth/logout` | ✅ | Logout and invalidate token |
 
