@@ -66,7 +66,7 @@
   // ── Sign-in screen ──
   let signup = false;
   let busy = false;
-  const message = (text) => { $('auth-message').textContent = text || ''; };
+  const message = (text, ok) => { $('auth-message').textContent = text || ''; $('auth-message').classList.toggle('ok', Boolean(ok)); };
   const setBusy = (on, label) => {
     busy = on;
     $('submit').disabled = $('google').disabled = on;
@@ -81,12 +81,60 @@
     $('switch-text').textContent = signup ? 'Already have an account?' : 'New to AetherOS?';
     $('switch').textContent = signup ? 'Log in' : 'Create an account';
     $('password').autocomplete = signup ? 'new-password' : 'current-password';
+    $('forgot').hidden = signup;
     setBusy(false);
   };
   $('eye').onclick = () => {
     const show = $('password').type === 'password';
     $('password').type = show ? 'text' : 'password';
     $('eye').setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+  };
+
+  // ── Forgot password: send a code, then set a new password ──
+  let codeSent = false;
+  const resetNote = (text, ok) => { $('reset-message').textContent = text || ''; $('reset-message').classList.toggle('ok', Boolean(ok)); };
+  const showReset = (on) => {
+    codeSent = false;
+    $('auth-form').hidden = on;
+    document.querySelector('.switch').hidden = on;
+    $('reset-form').hidden = !on;
+    $('reset-step2').hidden = true;
+    $('reset-email').readOnly = false;
+    $('reset-code').value = $('reset-password').value = '';
+    $('reset-submit').textContent = 'Send code';
+    $('auth-title').textContent = on ? 'Reset password' : 'Welcome back';
+    $('auth-sub').textContent = on ? 'We will email you a 6-digit code.' : 'Log in to your AetherOS account.';
+    resetNote('');
+  };
+  $('forgot').onclick = () => { $('reset-email').value = $('email').value; message(''); showReset(true); };
+  $('reset-back').onclick = () => showReset(false);
+  $('reset-form').onsubmit = async (e) => {
+    e.preventDefault();
+    if ($('reset-submit').disabled) return;
+    const email = $('reset-email').value.trim().toLowerCase();
+    const code = $('reset-code').value.trim();
+    const password = $('reset-password').value;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return resetNote('Enter a valid email address.');
+    if (codeSent && !/^\d{6}$/.test(code)) return resetNote('Enter the 6-digit code.');
+    if (codeSent && password.length < 6) return resetNote('Use at least 6 characters for your password.');
+    $('reset-submit').disabled = true;
+    resetNote('Please wait…', true);
+    try {
+      if (!codeSent) {
+        await api('/api/auth/forgot-password', { email });
+        codeSent = true;
+        $('reset-step2').hidden = false;
+        $('reset-email').readOnly = true;
+        $('reset-submit').textContent = 'Change password';
+        resetNote('If an account uses that email, a message is on its way. Check spam too.', true);
+      } else {
+        await api('/api/auth/reset-password', { email, code, password });
+        showReset(false);
+        $('email').value = email;
+        $('password').value = '';
+        message('Password changed. You can log in now.', true);
+      }
+    } catch (err) { resetNote(err.message); } finally { $('reset-submit').disabled = false; }
   };
 
   function signedIn(data) {

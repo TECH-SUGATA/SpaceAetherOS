@@ -1,6 +1,7 @@
 // src/controllers/authController.js
 const authService = require('../services/authService');
 const User = require('../models/User');
+const passwordReset = require('../services/passwordResetService');
 const { successResponse, errorResponse } = require('../utils/apiResponse');
 
 const register = async (req, res, next) => {
@@ -29,6 +30,25 @@ const googleLogin = async (req, res, next) => {
     if (!idToken) return errorResponse(res, 'Firebase ID token required.', 400);
     const result = await authService.googleLogin(idToken);
     return successResponse(res, result, 'Google authentication successful.');
+  } catch (err) {
+    next(err);
+  }
+};
+
+const forgotPassword = async (req, res, next) => {
+  try {
+    await passwordReset.requestReset(req.body.email);
+    return successResponse(res, null, 'If an account uses that email, we have sent it a message.');
+  } catch (err) {
+    next(err);
+  }
+};
+
+const resetPassword = async (req, res, next) => {
+  try {
+    const { email, code, password } = req.body;
+    await passwordReset.resetPassword(email, code, password);
+    return successResponse(res, null, 'Password changed. You can log in now.');
   } catch (err) {
     next(err);
   }
@@ -76,4 +96,4 @@ const logout = (req, res) => {
   return successResponse(res, null, 'Logged out successfully.');
 };
 
-module.exports = { register, login, googleLogin, getMe, updateProfile, changePassword, logout };
+module.exports = { register, login, googleLogin, forgotPassword, resetPassword, getMe, updateProfile, changePassword, logout };

@@ -38,6 +38,11 @@ const userSchema = new mongoose.Schema(
       enum: ['local', 'google'],
       default: 'local',
     },
+    resetCodeHash: { type: String, select: false },
+    resetCodeExpires: { type: Date, select: false },
+    resetCodeSentAt: { type: Date, select: false },
+    resetAttempts: { type: Number, default: 0, select: false },
+    passwordChangedAt: { type: Date },
     firebaseUid: {
       type: String,
       default: null,

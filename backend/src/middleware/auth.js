@@ -24,6 +24,9 @@ const protect = async (req, res, next) => {
     if (!user || !user.isActive) {
       return errorResponse(res, 'User not found or deactivated.', 401);
     }
+    if (user.passwordChangedAt && decoded.iat < Math.floor(user.passwordChangedAt / 1000)) {
+      return errorResponse(res, 'Your password changed. Please log in again.', 401);
+    }
 
     req.user = user;
     next();

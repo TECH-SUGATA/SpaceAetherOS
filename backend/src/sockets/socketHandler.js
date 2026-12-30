@@ -38,9 +38,9 @@ const initSockets = (io) => {
     // The user ID comes from the verified JWT, never from the client
     socket.on('subscribe:notifications', async (payload) => {
       try {
-        const { id } = verifyToken(payload?.token);
-        const user = await User.findById(id).select('isActive');
-        if (!user || !user.isActive) throw new Error('Inactive user');
+        const { id, iat } = verifyToken(payload?.token);
+        const user = await User.findById(id).select('isActive passwordChangedAt');
+        if (!user || !user.isActive || iat < Math.floor((user.passwordChangedAt || 0) / 1000)) throw new Error('Inactive user');
         socket.join(`user-${id}`);
         console.log(`🔔 User ${id} subscribed to notifications`);
       } catch (_) {
