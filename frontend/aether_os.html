@@ -36,12 +36,8 @@
   </form>
   <form id="reset-form" class="card auth-card" novalidate hidden>
     <label class="field">Email address<input id="reset-email" type="email" autocomplete="email" placeholder="you@example.com"/></label>
-    <div id="reset-step2" hidden>
-      <label class="field">6-digit code<input id="reset-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"/></label>
-      <label class="field">New password<input id="reset-password" type="password" autocomplete="new-password" placeholder="At least 6 characters"/></label>
-    </div>
     <p id="reset-message" role="status" aria-live="polite"></p>
-    <button id="reset-submit" class="btn" type="submit">Send code</button>
+    <button id="reset-submit" class="btn" type="submit">Send reset link</button>
     <button type="button" id="reset-back" class="link">Back to log in</button>
   </form>
   <p class="switch"><span id="switch-text">New to AetherOS?</span> <button type="button" id="switch">Create an account</button></p>

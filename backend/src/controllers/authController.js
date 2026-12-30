@@ -38,17 +38,18 @@ const googleLogin = async (req, res, next) => {
 const forgotPassword = async (req, res, next) => {
   try {
     await passwordReset.requestReset(req.body.email);
-    return successResponse(res, null, 'If an account uses that email, we have sent it a message.');
+    // Same reply for every address; the app then asks Firebase to email the link
+    return successResponse(res, { email: req.body.email }, 'Request received.');
   } catch (err) {
     next(err);
   }
 };
 
-const resetPassword = async (req, res, next) => {
+const finishReset = async (req, res, next) => {
   try {
-    const { email, code, password } = req.body;
-    await passwordReset.resetPassword(email, code, password);
-    return successResponse(res, null, 'Password changed. You can log in now.');
+    const { idToken, password } = req.body;
+    const result = await passwordReset.finishReset(idToken, password);
+    return successResponse(res, result, 'Password changed.');
   } catch (err) {
     next(err);
   }
@@ -96,4 +97,4 @@ const logout = (req, res) => {
   return successResponse(res, null, 'Logged out successfully.');
 };
 
-module.exports = { register, login, googleLogin, forgotPassword, resetPassword, getMe, updateProfile, changePassword, logout };
+module.exports = { register, login, googleLogin, forgotPassword, finishReset, getMe, updateProfile, changePassword, logout };

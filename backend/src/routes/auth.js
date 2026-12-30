@@ -18,14 +18,13 @@ const loginRules = [
 ];
 
 const emailRule = body('email').isString().bail().isEmail().normalizeEmail().withMessage('Valid email required');
-const resetRules = [
-  emailRule,
-  body('code').isString().bail().matches(/^\d{6}$/).withMessage('Enter the 6-digit code'),
+const finishRules = [
+  body('idToken').isString().bail().notEmpty().withMessage('Sign-in token required'),
   body('password').isString().bail().isLength({ min: 6, max: 72 }).withMessage('Password must be 6 to 72 characters'),
 ];
 
 router.post('/forgot-password', resetLimiter, validate([emailRule]), ctrl.forgotPassword);
-router.post('/reset-password', resetLimiter, validate(resetRules), ctrl.resetPassword);
+router.post('/finish-reset', resetLimiter, validate(finishRules), ctrl.finishReset);
 router.post('/register', authLimiter, validate(registerRules), ctrl.register);
 router.post('/login', authLimiter, validate(loginRules), ctrl.login);
 router.post('/google', authLimiter, ctrl.googleLogin);

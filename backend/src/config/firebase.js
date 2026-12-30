@@ -42,4 +42,6 @@ const verifyFirebaseToken = async (idToken) => {
   }
 };
 
-module.exports = { initFirebase, verifyFirebaseToken };
+const getFirebaseAuth = () => (initFirebase() ? admin.auth() : null);
+
+module.exports = { initFirebase, verifyFirebaseToken, getFirebaseAuth };

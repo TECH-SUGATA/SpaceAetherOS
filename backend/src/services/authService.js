@@ -50,6 +50,11 @@ class AuthService {
       throw Object.assign(new Error('A verified email is required.'), { statusCode: 401 });
     }
 
+    // Password accounts in Firebase must not get in through the Google route
+    if (firebaseUser.firebase?.sign_in_provider !== 'google.com') {
+      throw Object.assign(new Error('Please sign in with Google.'), { statusCode: 401 });
+    }
+
     let user = await User.findOne({
       $or: [{ firebaseUid: firebaseUser.uid }, { email: firebaseUser.email?.toLowerCase() }],
     });
