@@ -28,6 +28,7 @@
     code: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 5l-4 14"/>',
     install: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
     out: '<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>',
+    next: '<path d="M9 5l7 7-7 7"/>',
   };
   const icon = (name) => {
     const t = document.createElement('template');
@@ -711,8 +712,21 @@
   const tile = ([, label, ic], run) => { const b = el('button', { type: 'button' }, icon(ic), el('span', { textContent: label })); b.onclick = run; return b; };
   const tiles = (items, extra = []) => el('div', { className: 'tiles' }, ...items.map((m) => tile(m, () => show(m[0]))), ...extra);
 
+  // About, Developer and Log out are list rows under the tiles
+  const menuRow = (ic, label, sub, run, extra = '') => {
+    const b = el('button', { type: 'button', className: `menu-row ${extra}` }, icon(ic),
+      el('span', {}, el('b', { textContent: label }), el('small', { textContent: sub })), icon('next'));
+    b.onclick = run;
+    return b;
+  };
   function openMore() {
-    openSheet('More', tiles(MORE, [tile(['', 'Install', 'install'], install), tile(['', 'Sign out', 'out'], signOutNow)]));
+    const listed = ['about', 'developer'];
+    openSheet('More',
+      tiles(MORE.filter(([key]) => !listed.includes(key)), [tile(['', 'Install', 'install'], install)]),
+      el('div', { className: 'menu-list' },
+        menuRow('info', 'About', 'What this app does', () => show('about')),
+        menuRow('code', 'Developer', 'Who made it', () => show('developer')),
+        menuRow('out', 'Log out', 'Sign out of your account', signOutNow, 'danger')));
   }
   function openSearch() {
     const input = el('input', { placeholder: 'Search sections…', ariaLabel: 'Search sections' });
