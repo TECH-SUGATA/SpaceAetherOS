@@ -727,12 +727,35 @@
         card(el('h3', { textContent: 'Your location' }), note('Asked only when you press a button. Passes are calculated on your device. Sky tonight sends a rounded location to Open-Meteo.'))];
     },
     developer() {
-      const app = (name, about, url) => card(el('h3', { textContent: name }), note(about), el('a', { textContent: 'Open ↗', href: url, target: '_blank', rel: 'noopener' }));
-      return [title('Developer'), el('div', { className: 'card', style: 'text-align:center' },
-        el('div', { className: 'avatar', style: 'display:grid;place-items:center;width:84px;height:84px;font-size:28px;margin:0 auto 12px', textContent: 'SN' }),
-        el('h3', { textContent: 'Sugata Nayak' }), note('Creator of AetherOS'), el('a', { textContent: 'GitHub ↗', href: 'https://github.com/TECH-SUGATA', target: '_blank', rel: 'noopener' })),
-        app('StockVision', 'AI-powered stock market dashboard.', 'https://live-stock-market-dashboard-app.vercel.app/markets'),
-        app('Aurevia', 'AI plant therapist.', 'https://aurevia-swart-mu.vercel.app/')];
+      const link = (text, href, cls) => el('a', { textContent: text, href, className: cls, ...(href.startsWith('mailto:') ? {} : { target: '_blank', rel: 'noopener' }) });
+      const chips = (list) => el('div', { className: 'dev-chips' }, ...list.map((t) => el('span', { textContent: t })));
+      const block = (heading, ...kids) => card(el('h3', { textContent: heading }), ...kids);
+      const win = (ic, text) => el('div', { className: 'card dev-win' }, icon(ic), el('span', { textContent: text }));
+      const app = (name, about, url) => block(name, note(about), link('Open ↗', url));
+      return [title('Developer'), el('div', { className: 'dev' },
+        el('div', { className: 'card dev-hero' },
+          el('img', { className: 'dev-photo', src: 'developer.jpg', alt: 'Sugata Nayak speaking at a podium', width: 180, height: 180 }),
+          el('h3', { textContent: 'Sugata Nayak' }),
+          el('p', { className: 'dev-role', textContent: 'AI/ML Engineer · Full Stack Developer' }),
+          note("I build intelligent, user-friendly apps that solve real problems. I'm a B.Tech CSE (AI) student at the Institute of Engineering & Management, Kolkata, working with LLMs, machine learning and full-stack development."),
+          el('div', { className: 'dev-links' },
+            link('GitHub', 'https://github.com/TECH-SUGATA', 'btn'),
+            link('LinkedIn', 'https://linkedin.com/in/sugata-nayak-343099322', 'btn outline'),
+            link('Email', 'mailto:sugatanayak65@gmail.com', 'btn outline'))),
+        el('h3', { textContent: 'Highlights' }),
+        el('div', { className: 'dev-grid' },
+          win('code', 'GSSoC 2026 Contributor, AI/Agents Track'),
+          win('star', 'Google Student Ambassador 2026'),
+          win('orbit', 'Microsoft Certified: Azure AI Apps and Agents Developer'),
+          win('rocket', 'Oracle Certified Foundations Associate')),
+        block('Core skills', chips(['Python', 'LLM Apps', 'Machine Learning', 'React', 'Node.js', 'FastAPI'])),
+        block('About this app', note('Creator of AetherOS, an app that shows live space data such as the Space Station, launches, asteroids and space news, and answers space questions with an AI assistant.')),
+        block('Used to build this app', chips(['HTML', 'CSS', 'JavaScript', 'Node.js', 'Express', 'MongoDB', 'Mongoose', 'Socket.io', 'Firebase Auth', 'JWT', 'Google Gemini', 'Leaflet', 'satellite.js', 'PWA', 'Vercel', 'Render'])),
+        el('h3', { textContent: 'My other apps' }),
+        el('div', { className: 'dev-grid' },
+          app('StockVision', 'AI-powered stock market dashboard.', 'https://live-stock-market-dashboard-app.vercel.app/markets'),
+          app('Aurevia', 'AI plant therapist.', 'https://aurevia-swart-mu.vercel.app/')),
+        el('p', { className: 'muted dev-foot', textContent: 'Designed and developed by Sugata Nayak' }))];
     },
   };
 
