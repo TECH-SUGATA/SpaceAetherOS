@@ -14,7 +14,7 @@ async function requestReset(typed) {
   if (!auth) throw Object.assign(new Error('Password reset is not available right now.'), { statusCode: 503 });
 
   const email = typed.toLowerCase();
-  const user = await User.findOne({ email: { $in: emailForms(email) } });
+  const user = await User.findOne({ email: { $in: emailForms(email) } }).select('+resetRequestedAt');
   // Accounts already linked to Firebase (including Google) need no preparation
   if (!user || !user.isActive || user.firebaseUid || user.authProvider !== 'local') return email;
 
@@ -22,6 +22,8 @@ async function requestReset(typed) {
   const locked = { password: crypto.randomBytes(32).toString('base64url'), emailVerified: false };
   try {
     const existing = await auth.getUserByEmail(user.email);
+    // Already locked by an earlier request. Changing it again would break links already emailed.
+    if (user.resetRequestedAt) return user.email;
     await auth.updateUser(existing.uid, locked);
   } catch (err) {
     if (err.code !== 'auth/user-not-found') throw err;
